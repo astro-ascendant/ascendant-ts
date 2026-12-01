@@ -30,12 +30,12 @@ import {
 type Karakas = Effect.Success<ReturnType<typeof calculateCharaKarakas>>;
 type Scored = BrahmaCandidateScore & { readonly exactDegree: ExactDegree.ExactDegree };
 
-/** Brahma must be a luminary or a benefic/malefic classical planet — never Saturn, Rahu, or Ketu. */
+/** Brahma must be a luminary or a benefic/malefic classical planet, never Saturn, Rahu, or Ketu. */
 function isEligibleBrahma(planet: Planets): planet is EligibleBrahmaPlanet {
   return HashSet.has(ELIGIBLE_BRAHMA_PLANETS, planet as EligibleBrahmaPlanet);
 }
 
-/** Orders Brahma contenders by total bala, then exact degree, then natural strength — all descending. */
+/** Orders Brahma contenders by total bala, then exact degree, then natural strength, all descending. */
 
 const byTotalDescending = Order.mapInput(Order.Number, (scored: Scored) => -scored.total);
 const byExactDegreeDescending = Order.make<Scored>((left, right) => {

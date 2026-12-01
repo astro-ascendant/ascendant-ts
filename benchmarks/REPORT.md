@@ -17,7 +17,7 @@ target: lib
 | Power      | Balanced plan, on battery                                                                                      |
 | Pinning    | Unpinned (no V-Cache CCD)                                                                                      |
 | Sampling   | 6 pairs (12 fresh launches) per case, warmup until steady, 5 runs per block                                    |
-| Statistics | Wilcoxon signed-rank, Hodges–Lehmann intervals over pairs; secondaries gated on the primary and Holm-corrected |
+| Statistics | Wilcoxon signed-rank, Hodges-Lehmann intervals over pairs; secondaries gated on the primary and Holm-corrected |
 
 ## Summary
 
@@ -125,7 +125,7 @@ These metrics are descriptive only and were not tested.
 - **StaleCalibration:** This device has never been calibrated, so the Throttled check has no baseline. Run `strobe up`.
 - **PowerPlan:** The Balanced plan was kept because the machine was on battery.
 - **ReservedCpus:** The target was not pinned, so other processes could share its CPUs.
-- **HighVariance:** Every case varies 10–36% between launches (see [Run-to-run variance](#run-to-run-variance)).
+- **HighVariance:** Every case varies 10-36% between launches (see [Run-to-run variance](#run-to-run-variance)).
 
 ## Reproduce
 

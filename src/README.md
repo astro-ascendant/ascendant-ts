@@ -19,4 +19,4 @@ Jaimini calculations.
 - [`swisseph`](./swisseph/): Swiss Ephemeris adapter
 - [`transit`](./transit/): Transit event search
 - [`runtime`](../runtime.ts): default full-stack layer graph (`MainLayer`)
-- [`utils`](./utils/): shared helpers — pure zodiac math, validated coordinates, placement lookup, operation-labeled error mapping
+- [`utils`](./utils/): shared helpers: pure zodiac math, validated coordinates, placement lookup, operation-labeled error mapping

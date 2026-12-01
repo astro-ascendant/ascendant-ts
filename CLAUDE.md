@@ -15,7 +15,7 @@ Reach when: uncertain on API, checking generics, debugging inference.
 - Reason: tacit style erases generics on overloads, weakens inference, degrades stack traces.
 
 ### Function declarations
-- **Pure functions** — use named `function` declaration: `function add(a: number, b: number): number { return a + b }`
+- **Pure functions**: use named `function` declaration: `function add(a: number, b: number): number { return a + b }`
 - **Functions with side effects** (throwing, I/O, mutation) — use the generator syntax with `yield*`:
   - `Effect.fn("name")` for public operations a caller invokes (`generate`, `findTransits`, each `calculate`) and once-per-call ephemeris work; it opens a tracing span.
   - `Effect.fnUntraced` for everything internal, especially per-sample and per-point helpers such as the transit kernel and KP lords.
@@ -25,7 +25,7 @@ Reach when: uncertain on API, checking generics, debugging inference.
     return parsed
   })
   ```
-- Never use arrow functions for top-level declarations — they obscure stack traces and hinder Effect's error tracking.
+- Never use arrow functions for top-level declarations; they obscure stack traces and hinder Effect's error tracking.
 
 ### Dual APIs (data-first vs data-last)
 - **data-last** (`pipe(effect, Effect.map(fn), ...)`): chaining multiple operations.
