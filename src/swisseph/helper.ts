@@ -20,27 +20,39 @@ export const nativeCuspOf = Effect.fnUntraced(function* (
   return cusp;
 });
 
-export function siderealModeOf(ayanamsa: Ayanamsa): (typeof SIDEREAL_MODE)[Ayanamsa] {
-  return SIDEREAL_MODE[ayanamsa];
+/** Reads a native id only for an own, string key of a mapping table, so inherited or non-string keys never match. */
+function ownEntry<V>(table: Readonly<Record<string, V>>, key: unknown): V | undefined {
+  return typeof key === "string" && Object.hasOwn(table, key) ? table[key] : undefined;
 }
 
+export const siderealModeOf = Effect.fnUntraced(function* (ayanamsa: Ayanamsa) {
+  const mode = ownEntry(SIDEREAL_MODE, ayanamsa);
+  if (mode === undefined) {
+    return yield* EphemerisError.make({
+      operation: "siderealModeOf",
+      cause: new Error("Unknown ayanamsa"),
+    });
+  }
+  return mode;
+});
+
 export const celestialBodyOf = Effect.fnUntraced(function* (planet: Planets) {
-  const cb = CELESTIAL_BODY[planet];
+  const cb = ownEntry(CELESTIAL_BODY, planet);
   if (cb === undefined) {
     return yield* EphemerisError.make({
       operation: "celestialBodyOf",
-      cause: new Error(`Unknown planet: ${planet}`),
+      cause: new Error("Unknown planet"),
     });
   }
   return cb;
 });
 
 export const houseSystemOf = Effect.fnUntraced(function* (system: HouseSystem) {
-  const hs = HOUSE_SYSTEM[system];
+  const hs = ownEntry(HOUSE_SYSTEM, system);
   if (hs === undefined) {
     return yield* EphemerisError.make({
       operation: "houseSystemOf",
-      cause: new Error(`Unknown house system: ${system}`),
+      cause: new Error("Unknown house system"),
     });
   }
   return hs;

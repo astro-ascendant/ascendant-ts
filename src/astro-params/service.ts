@@ -1,6 +1,6 @@
-import { Config, Context, Effect, Layer } from "effect";
+import { Config, Context, Effect, Layer, Schema } from "effect";
 
-import { Ayanamsa, HouseSystem, type Options } from "./model.js";
+import { Ayanamsa, HouseSystem, Options } from "./model.js";
 
 class Service extends Context.Service<
   Service,
@@ -10,17 +10,29 @@ class Service extends Context.Service<
   }
 >()("astro-ascendant/astro-params/service") {}
 
+/** Decodes host-supplied options so only known Ayanamsa and House System literals reach the service. */
+const decodeOptions = Effect.fnUntraced(function* (options: unknown) {
+  const decoded = yield* Schema.decodeUnknownEffect(Options)(options);
+  return Service.of(decoded);
+});
+
 export function layer(options: Options) {
-  return Layer.sync(Service, () => Service.of(options));
+  return Layer.effect(Service, decodeOptions(options));
 }
 
 export function layerConfig(config: Config.Wrap<Options>) {
-  return Layer.effect(Service, Config.unwrap(config).pipe(Effect.map((o) => Service.of(o))));
+  return Layer.effect(
+    Service,
+    Effect.flatMap(Config.unwrap(config), (o) => decodeOptions(o)),
+  );
 }
 
-const defaultLayer = layer({
-  ayanamsa: "KrishnamurtiVP291",
-  houseSystem: "Placidus",
-});
+const defaultLayer = Layer.succeed(
+  Service,
+  Service.of({
+    ayanamsa: "KrishnamurtiVP291",
+    houseSystem: "Placidus",
+  }),
+);
 
 export { Service as AstroParams, defaultLayer as DefaultAstroParams };

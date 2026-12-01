@@ -30,7 +30,7 @@ export const calculatePosition = Effect.fnUntraced(function* (
   planet: Planets,
   ayanamsa: Ayanamsa,
 ) {
-  const mode = siderealModeOf(ayanamsa);
+  const mode = yield* siderealModeOf(ayanamsa);
   const cb = yield* celestialBodyOf(planet);
   const native = yield* NATIVE_SIDEREAL_MODE_LOCK.withPermit(
     Effect.try(() => {
@@ -64,7 +64,7 @@ export const calculateHouses = Effect.fn("astro-ascendant/swisseph/calculateHous
   houseSystem: HouseSystem,
   ayanamsa: Ayanamsa,
 ) {
-  const mode = siderealModeOf(ayanamsa);
+  const mode = yield* siderealModeOf(ayanamsa);
   const nativeHouseSystem = yield* houseSystemOf(houseSystem);
   const { houses, offset } = yield* NATIVE_SIDEREAL_MODE_LOCK.withPermit(
     Effect.try(() => {
