@@ -30,8 +30,8 @@ export function layerConfig(config: Config.Wrap<Options>) {
 const defaultLayer = Layer.succeed(
   Service,
   Service.of({
-    ayanamsa: "KrishnamurtiVP291",
-    houseSystem: "Placidus",
+    ayanamsa: "Lahiri",
+    houseSystem: "WholeSign",
   }),
 );
 

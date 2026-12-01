@@ -23,7 +23,7 @@ The package includes the Swiss Ephemeris adapter dependency, uses ES modules, in
 
 ## Quick start
 
-This example generates a D1 and D9 chart for a birth moment in Bengaluru. `Runtime.MainLayer` supplies the Swiss Ephemeris adapter with a position cache and `DefaultAstroParams`, which selects Krishnamurti ayanamsa and Placidus houses.
+This example generates a D1 and D9 chart for a birth moment in Bengaluru. `Runtime.MainLayer` supplies the Swiss Ephemeris adapter with a position cache and `DefaultAstroParams`, which selects Lahiri ayanamsa and Whole Sign houses.
 
 ```typescript
 import { Chart, Runtime } from "astro-ascendant";
