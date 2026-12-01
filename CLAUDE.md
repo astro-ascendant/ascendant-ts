@@ -75,8 +75,6 @@ Reach when: uncertain on API, checking generics, debugging inference.
 | Branching on union/`_tag` | `Match` module, finalized with `.exhaustive`/`.orElse` |
 | Sequencing dependent effects | `Effect.gen` with `yield*` |
 
-## Vendored Repositories
-
 ## Git hooks
 
 `bun install` registers the versioned hooks in `.githooks` via `core.hooksPath`; re-register after a fresh clone with `make hooks`.
