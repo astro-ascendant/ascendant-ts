@@ -23,11 +23,38 @@ function positionCacheKey(julianDay: JulianDay, planet: Planets, ayanamsa: Ayana
   return `${Number(julianDay)}|${planet}|${ayanamsa}`;
 }
 
+/**
+ * Validates caller-supplied lookup components before any key is built, so a
+ * cache entry only ever holds a short key made of schema-valid values.
+ */
+const validatedCacheKey = Effect.fnUntraced(
+  function* (julianDay: unknown, planet: unknown, ayanamsa: unknown) {
+    const validJulianDay = yield* Schema.decodeUnknownEffect(JulianDay)(julianDay);
+    const validPlanet = yield* Schema.decodeUnknownEffect(Planets)(planet);
+    const validAyanamsa = yield* Schema.decodeUnknownEffect(Ayanamsa)(ayanamsa);
+    return positionCacheKey(validJulianDay, validPlanet, validAyanamsa);
+  },
+  Effect.mapError((cause) => EphemerisError.make({ operation: "calculatePosition", cause })),
+);
+
 const parseCacheKey = Effect.fnUntraced(function* (key: string) {
-  const [julianDayText, planetText, ayanamsaText] = key.split("|");
+  const segments = key.split("|");
+  if (segments.length !== 3) {
+    return yield* EphemerisError.make({
+      operation: "calculatePosition",
+      cause: new Error("Malformed position cache key"),
+    });
+  }
+  const [julianDayText, planetText, ayanamsaText] = segments;
   const julianDay = yield* JulianDay.makeEffect(Number(julianDayText));
   const planet = yield* Schema.decodeUnknownEffect(Planets)(planetText);
   const ayanamsa = yield* Schema.decodeUnknownEffect(Ayanamsa)(ayanamsaText);
+  if (positionCacheKey(julianDay, planet, ayanamsa) !== key) {
+    return yield* EphemerisError.make({
+      operation: "calculatePosition",
+      cause: new Error("Position cache key does not round-trip"),
+    });
+  }
   return { julianDay, planet, ayanamsa } as const;
 });
 
@@ -78,7 +105,9 @@ export const withPositionCache = (options?: PositionCacheOptions) =>
       return Ephemeris.of({
         dateToJulianDay: (date) => underlying.dateToJulianDay(date),
         calculatePosition: (julianDay, planet, ayanamsa) =>
-          Cache.get(cache, positionCacheKey(julianDay, planet, ayanamsa)),
+          Effect.flatMap(validatedCacheKey(julianDay, planet, ayanamsa), (key) =>
+            Cache.get(cache, key),
+          ),
         calculateHouses: (julianDay, latitude, longitude, houseSystem, ayanamsa) =>
           underlying.calculateHouses(julianDay, latitude, longitude, houseSystem, ayanamsa),
       });

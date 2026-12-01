@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Array as Arr, Effect, Schema } from "effect";
 
 import { AstroParams } from "../astro-params/service.js";
 import { generate } from "../chart/generate.js";
@@ -90,7 +90,8 @@ export const findTransits = Effect.fn("astro-ascendant/transit/findTransits")(fu
     });
   }
 
-  const divisions = validated.includeCharts ?? [];
+  // Normalise once so every per-event chart receives only distinct Divisions.
+  const divisions = Arr.dedupe(validated.includeCharts ?? []);
   if (divisions.length === 0) return events;
   return yield* enrichWithCharts(events, divisions, validated.from);
 });
