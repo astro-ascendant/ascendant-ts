@@ -7,7 +7,7 @@
  * sequence.
  *
  * `RashiIndex` is the 0-based sign position (0 = Aries … 11 = Pisces). It is
- * branded because `Houses` (1–12) previously leaked into sign-index slots.
+ * branded because `Houses` (1-12) previously leaked into sign-index slots.
  * This is the one module for sign arithmetic: Sign lords, modality, sign
  * starts and arcs on the wheel live here too. Everything is total on branded
  * inputs and integers; fallible parsing of raw numbers lives in
@@ -30,7 +30,7 @@ export const RashiIndex = Schema.Int.check(Schema.isBetween({ minimum: 0, maximu
 );
 export type RashiIndex = typeof RashiIndex.Type;
 
-/** Wraps any integer onto the 0–11 sign wheel. */
+/** Wraps any integer onto the 0-11 sign wheel. */
 export function wrapIndex(index: number): RashiIndex {
   return RashiIndex.make(((index % RASHIS.length) + RASHIS.length) % RASHIS.length);
 }
@@ -90,13 +90,13 @@ export const separation = Function.dual<
   return Math.min(distance, 360 - distance);
 });
 
-/** Signs forward from `fromIndex` to `toIndex` (0–11). */
+/** Signs forward from `fromIndex` to `toIndex` (0-11). */
 export const distanceBetween = Function.dual<
   (toIndex: number) => (fromIndex: number) => number,
   (fromIndex: number, toIndex: number) => number
 >(2, (fromIndex: number, toIndex: number): number => wrapIndex(toIndex - fromIndex));
 
-/** 1-based house count from `fromIndex` to `toIndex` (1–12). */
+/** 1-based house count from `fromIndex` to `toIndex` (1-12). */
 export const houseDistance = Function.dual<
   (toIndex: number) => (fromIndex: number) => Houses,
   (fromIndex: number, toIndex: number) => Houses

@@ -108,4 +108,48 @@ describe("Swiss Ephemeris adapter", () => {
       }),
     );
   });
+
+  it.layer(Swisseph.SwissephLayer)((it) => {
+    it.effect("rejects unknown, inherited and non-string native keys", () =>
+      Effect.gen(function* () {
+        const ephemeris = yield* Ephemeris.Ephemeris;
+        const julianDay = yield* ephemeris.dateToJulianDay(
+          DateTime.makeUnsafe("2000-01-01T12:00:00.000Z"),
+        );
+        for (const ayanamsa of [
+          "Unknown",
+          "toString",
+          "__proto__",
+          ["Lahiri"],
+          Object.create(null),
+        ]) {
+          const position = yield* Effect.flip(
+            ephemeris.calculatePosition(julianDay, "Sun", ayanamsa as never),
+          );
+          expect(position._tag).toBe("EphemerisError");
+          const houses = yield* Effect.flip(
+            ephemeris.calculateHouses(julianDay, 0, 0, "Placidus", ayanamsa as never),
+          );
+          expect(houses._tag).toBe("EphemerisError");
+        }
+        for (const planet of ["Pluto", "constructor", ["Sun"], Object.create(null)]) {
+          const error = yield* Effect.flip(
+            ephemeris.calculatePosition(julianDay, planet as never, "Lahiri"),
+          );
+          expect(error._tag).toBe("EphemerisError");
+        }
+        for (const houseSystem of [
+          "Unknown",
+          "hasOwnProperty",
+          ["Placidus"],
+          Object.create(null),
+        ]) {
+          const error = yield* Effect.flip(
+            ephemeris.calculateHouses(julianDay, 0, 0, houseSystem as never, "Lahiri"),
+          );
+          expect(error._tag).toBe("EphemerisError");
+        }
+      }),
+    );
+  });
 });

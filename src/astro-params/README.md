@@ -35,7 +35,7 @@ What the Swiss Ephemeris documentation says of a few: `Lahiri` has been the offi
 ayanamsa of the Indian Astronomical Ephemeris since 1985; `LahiriVP285` is its "Lahiri
 1980" definition; `KrishnamurtiVP291` is the Krishnamurti/Senthilathiban definition;
 `DeLuce` has zero ayanamsa at 1 January 1 BCE; `J2000`, `J1900` and `B1950` measure
-from those mean equinoxes. The library default is `KrishnamurtiVP291`.
+from those mean equinoxes. The library default is `Lahiri`.
 
 Variants differ by amounts that matter for narrow boundaries. Measured with this
 library at 2000-01-01 and 2024-06-01 (degrees):

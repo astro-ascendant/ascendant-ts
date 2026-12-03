@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Context, Effect, Layer, Ref } from "effect";
+import { Context, Deferred, Effect, Fiber, Layer, Ref } from "effect";
 
 import { withPositionCache } from "../src/ephemeris/cached.js";
 import { EphemerisError } from "../src/ephemeris/error.js";
@@ -109,5 +109,64 @@ describe("Ephemeris position cache", () => {
       expect(yield* houseCalls.pipe(Ref.get)).toBe(2);
       expect(yield* calls.pipe(Ref.get)).toBe(0);
     }),
+  );
+
+  it.effect("rejects non-literal lookup components without caching or calling the backend", () =>
+    Effect.gen(function* () {
+      const calls = yield* Ref.make(0);
+      const cached = yield* succeedBackend(calls).pipe(buildCached);
+      const invalid: ReadonlyArray<readonly [unknown, unknown, unknown]> = [
+        [JULIAN_DAY, "Sun", `Lahiri|${"x".repeat(10_000)}`],
+        [JULIAN_DAY, "Sun", "toString"],
+        [JULIAN_DAY, "Sun", ["Lahiri"]],
+        [JULIAN_DAY, "Sun|Lahiri", "Lahiri"],
+        [JULIAN_DAY, "constructor", "Lahiri"],
+        [Number.NaN, "Sun", "Lahiri"],
+      ];
+
+      for (const [julianDay, planet, ayanamsa] of invalid) {
+        const error = yield* Effect.flip(
+          cached.calculatePosition(julianDay as never, planet as never, ayanamsa as never),
+        );
+        expect(error._tag).toBe("EphemerisError");
+      }
+      expect(yield* calls.pipe(Ref.get)).toBe(0);
+    }),
+  );
+
+  it.effect(
+    "keeps a shared lookup alive for other waiters when its first caller is interrupted",
+    () =>
+      Effect.gen(function* () {
+        const calls = yield* Ref.make(0);
+        const started = yield* Deferred.make<void>();
+        const release = yield* Deferred.make<void>();
+        const slow = ephemerisTestLayer({
+          position: () =>
+            Ref.update(calls, (count) => count + 1).pipe(
+              Effect.andThen(Deferred.succeed(started, undefined)),
+              Effect.andThen(Deferred.await(release)),
+              Effect.as(planetaryPosition(100, 1)),
+            ),
+        });
+        const cached = yield* buildCached(slow);
+
+        const first = yield* Effect.forkChild(
+          cached.calculatePosition(JULIAN_DAY, "Sun", "Lahiri"),
+        );
+        yield* Deferred.await(started);
+        const second = yield* Effect.forkChild(
+          cached.calculatePosition(JULIAN_DAY, "Sun", "Lahiri"),
+        );
+        yield* Effect.yieldNow;
+        yield* Fiber.interrupt(first);
+        yield* Deferred.succeed(release, undefined);
+
+        const shared = yield* Fiber.join(second);
+        const later = yield* cached.calculatePosition(JULIAN_DAY, "Sun", "Lahiri");
+        expect(shared.longitude).toBe(100);
+        expect(later.longitude).toBe(100);
+        expect(yield* calls.pipe(Ref.get)).toBe(1);
+      }),
   );
 });

@@ -170,6 +170,32 @@ describe("Transit search over linear motion", () => {
         expect(bare?.calculation).toBeUndefined();
       }),
     );
+
+    it.effect("rejects includeCharts longer than the supported Divisions", () =>
+      Effect.gen(function* () {
+        const error = yield* Effect.flip(
+          Transit.findTransits({
+            planet: "Jupiter",
+            from: locatedMoment(),
+            count: 1,
+            direction: "forward",
+            kinds: ["sign-ingress"],
+            includeCharts: Array.from({ length: 10_000 }, () => 9 as const),
+          }),
+        );
+        expect(error._tag).toBe("TransitValidationError");
+
+        const [event] = yield* Transit.findTransits({
+          planet: "Jupiter",
+          from: locatedMoment(),
+          count: 1,
+          direction: "forward",
+          kinds: ["sign-ingress"],
+          includeCharts: [9, 9, 1, 9],
+        });
+        expect(event?.calculation?.charts.map((chart) => chart.division)).toEqual([1, 9]);
+      }),
+    );
   });
 
   it.layer(Layer.merge(astroLayer, linearLayer(359, 1)))((it) => {

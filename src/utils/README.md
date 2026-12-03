@@ -19,4 +19,4 @@ Shared helpers for all service modules. One file per concern; import through
   planets at the same printed position tie (ADR-0005).
 
 `RashiIndex` is the branded 0-based sign position (0 = Aries … 11 = Pisces).
-Use it for sign indices; `Houses` (1–12) is for houses only.
+Use it for sign indices; `Houses` (1-12) is for houses only.

@@ -14,9 +14,7 @@ describe("AstroParams", () => {
       Effect.gen(function* () {
         const defaults = yield* AstroParams.AstroParams;
 
-        expect(
-          Equal.equals(defaults, { ayanamsa: "KrishnamurtiVP291", houseSystem: "Placidus" }),
-        ).toBe(true);
+        expect(Equal.equals(defaults, { ayanamsa: "Lahiri", houseSystem: "WholeSign" })).toBe(true);
       }),
     );
   });
@@ -53,4 +51,46 @@ describe("AstroParams", () => {
       }),
     );
   });
+
+  it.effect("fails to build the layer for options outside the schema", () =>
+    Effect.gen(function* () {
+      const invalid: ReadonlyArray<unknown> = [
+        { ayanamsa: "Unknown", houseSystem: "Placidus" },
+        { ayanamsa: "Lahiri|padding", houseSystem: "Placidus" },
+        { ayanamsa: "toString", houseSystem: "Placidus" },
+        { ayanamsa: ["Lahiri"], houseSystem: "Placidus" },
+        { ayanamsa: "Lahiri", houseSystem: "constructor" },
+        { ayanamsa: "Lahiri", houseSystem: 1 },
+      ];
+
+      for (const options of invalid) {
+        const exit = yield* Effect.exit(
+          Effect.scoped(Layer.build(AstroParams.layer(options as AstroParams.Options))),
+        );
+        expect(exit._tag).toBe("Failure");
+      }
+    }),
+  );
+
+  it.effect("fails to build the Config layer for values outside the schema", () =>
+    Effect.gen(function* () {
+      const exit = yield* Effect.exit(
+        Effect.scoped(
+          Layer.build(
+            AstroParams.layerConfig({
+              ayanamsa: Config.String("ayanamsa") as never,
+              houseSystem: Config.String("houseSystem") as never,
+            }).pipe(
+              Layer.provide(
+                ConfigProvider.layer(
+                  ConfigProvider.fromUnknown({ ayanamsa: "Lahiri|x", houseSystem: "Placidus" }),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(exit._tag).toBe("Failure");
+    }),
+  );
 });

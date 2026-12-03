@@ -18,22 +18,22 @@ function displayLongitude(longitude: number): number {
 }
 
 function displayOptionalLongitude(longitude: number | undefined): TableValue {
-  return longitude === undefined ? "—" : displayLongitude(longitude);
+  return longitude === undefined ? "-" : displayLongitude(longitude);
 }
 
 /** KP lords of a cusp, shown only on D1 houses, which alone carry them. */
 function cuspLords(house: D1House | DivisionalHouse) {
   return {
-    "Star Lord": "starLord" in house ? house.starLord : "—",
-    "Sub Lord": "subLord" in house ? house.subLord : "—",
-    "Sub-Sub Lord": "subSubLord" in house ? house.subSubLord : "—",
+    "Star Lord": "starLord" in house ? house.starLord : "-",
+    "Sub Lord": "subLord" in house ? house.subLord : "-",
+    "Sub-Sub Lord": "subSubLord" in house ? house.subSubLord : "-",
   };
 }
 
 /** KP lords of a point's longitude; divisional longitudes carry no star (Star placement). */
 const pointLords = Effect.fn(function* (chart: Chart, longitude: Longitude) {
   if (chart.division !== 1) {
-    return { "Star Lord": "—", "Sub Lord": "—", "Sub-Sub Lord": "—" };
+    return { "Star Lord": "-", "Sub Lord": "-", "Sub-Sub Lord": "-" };
   }
   return {
     "Star Lord": (yield* starOf(longitude)).lord,
@@ -61,8 +61,8 @@ const houseRows = Effect.fn(function* (chart: Chart) {
         Longitude: displayLongitude(lagna.longitude),
         Degree: displayLongitude(lagna.degree),
         Sign: lagna.sign.name,
-        Dignity: "—",
-        Retrograde: "—",
+        Dignity: "-",
+        Retrograde: "-",
       });
     }
 
@@ -76,7 +76,7 @@ const houseRows = Effect.fn(function* (chart: Chart) {
         Longitude: displayLongitude(planet.longitude),
         Degree: displayLongitude(planet.degree),
         Sign: planet.sign.name,
-        Dignity: planet.in_sign.join(", ") || "—",
+        Dignity: planet.in_sign.join(", ") || "-",
         Retrograde: planet.is_retrograde,
       });
     }
@@ -85,14 +85,14 @@ const houseRows = Effect.fn(function* (chart: Chart) {
       rows.push({
         House: house,
         Cusp: cusp,
-        Point: "—",
-        "Sign Lord": houseData.signLord ?? "—",
+        Point: "-",
+        "Sign Lord": houseData.signLord ?? "-",
         ...cuspLords(houseData),
-        Longitude: "—",
-        Degree: "—",
-        Sign: "—",
-        Dignity: "—",
-        Retrograde: "—",
+        Longitude: "-",
+        Degree: "-",
+        Sign: "-",
+        Dignity: "-",
+        Retrograde: "-",
       });
     }
   }
@@ -104,29 +104,29 @@ function significationRows(chart: Chart): readonly TableRow[] {
   return EffectRecord.toEntries(chart.houses).map(([houseNumber, houseData]) => ({
     House: Number(houseNumber),
     Cusp: displayOptionalLongitude(houseData.cusp),
-    "Sign Lord": houseData.signLord ?? "—",
+    "Sign Lord": houseData.signLord ?? "-",
     ...cuspLords(houseData),
-    Significations: houseData.significations?.join(", ") ?? "—",
+    Significations: houseData.significations?.join(", ") ?? "-",
   }));
 }
 
 function planetSignificationRows(chart: D1Chart): readonly TableRow[] {
   return EffectRecord.toEntries(chart.planetSignifications).map(([planet, signification]) => ({
     Planet: planet,
-    "Level 1": signification.level1.join(", ") || "—",
-    "Level 2": signification.level2.join(", ") || "—",
-    "Level 3": signification.level3.join(", ") || "—",
-    "Level 4": signification.level4.join(", ") || "—",
+    "Level 1": signification.level1.join(", ") || "-",
+    "Level 2": signification.level2.join(", ") || "-",
+    "Level 3": signification.level3.join(", ") || "-",
+    "Level 4": signification.level4.join(", ") || "-",
   }));
 }
 
 function houseSignificatorRows(chart: D1Chart): readonly TableRow[] {
   return EffectRecord.toEntries(chart.houseSignificators).map(([houseNumber, significators]) => ({
     House: Number(houseNumber),
-    "Level 1": significators.level1.join(", ") || "—",
-    "Level 2": significators.level2.join(", ") || "—",
-    "Level 3": significators.level3.join(", ") || "—",
-    "Level 4": significators.level4.join(", ") || "—",
+    "Level 1": significators.level1.join(", ") || "-",
+    "Level 2": significators.level2.join(", ") || "-",
+    "Level 3": significators.level3.join(", ") || "-",
+    "Level 4": significators.level4.join(", ") || "-",
   }));
 }
 

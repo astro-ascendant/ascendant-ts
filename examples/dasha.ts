@@ -131,7 +131,7 @@ const printRashiDasha = Effect.fn(function* (timeline: Dasha.RashiDasha) {
         Sthira: score.sthiraBala,
         Drishti: score.drishtiBala,
         Planets: score.planetCount,
-        Aspecting: score.aspectingPlanets.join(", ") || "—",
+        Aspecting: score.aspectingPlanets.join(", ") || "-",
         Total: score.total,
       })),
     );

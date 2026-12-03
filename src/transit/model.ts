@@ -54,7 +54,10 @@ export const TransitRequest = Schema.Struct({
   precisionMinutes: Schema.optionalKey(
     Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1440, exclusiveMinimum: true })),
   ),
-  includeCharts: Schema.optionalKey(Schema.Array(Division)),
+  /** At most one entry per supported Division, so request size cannot scale chart enrichment work. */
+  includeCharts: Schema.optionalKey(
+    Schema.Array(Division).check(Schema.isMaxLength(Division.literals.length)),
+  ),
 });
 export interface TransitRequest extends Schema.Schema.Type<typeof TransitRequest> {}
 
