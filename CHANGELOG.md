@@ -1,5 +1,19 @@
 # astro-ascendant
 
+## 7.1.0
+
+### Minor Changes
+
+- ae3bffb: Export schema-derived model types such as `ChartCalculation` and `LocatedMoment` as type aliases. If your application adds fields through TypeScript module augmentation of one of these models, define a local type such as `ChartCalculation & { applicationId: string }` for the enriched value.
+
+### Patch Changes
+
+- ae3bffb: Place D1 planets immediately below a cusp in the preceding house, including houses that cross 0°. A planet exactly on a cusp belongs to the house that starts there. D1 projection also accepts valid partitions with tightly spaced, distinct cusps.
+- ae3bffb: Correct D2 Hora and D9 Navamsha mapping at subdivision boundaries. The mapped sign, degree, and longitude stay consistent for exact boundaries and the nearest representable values on either side.
+- ae3bffb: Report the sign containing a fixed longitude or house cusp consistently in forward and backward transit searches. Detect targets on the arc between samples, including either endpoint, and reject crossings opposite the target.
+- ae3bffb: Update the Swiss Ephemeris runtime dependency to `@swisseph/node` 1.6.0.
+- ae3bffb: Round exact half-minute boundaries up when splitting Vimshottari Pratyantardashas and Sookshmas. Queries at those boundaries return the active child period.
+
 ## 7.0.0
 
 ### Major Changes
