@@ -103,11 +103,10 @@ export const subdivide = Function.dual<
 const MILLISECONDS_PER_MINUTE = 60_000;
 
 /**
- * Subdivides a parent period by each child's share of the parent's actual
- * span, with boundaries a whole number of minutes after its start and the
- * last child ending at the parent's end. Calendar stepping is not monotonic below a month: from a
- * 31st, a slightly longer step can land earlier once whole months clamp to the
- * month's end, so periods shorter than a month must not be stepped that way.
+ * Subdivides a parent's actual span using integer year weights. Rounds each
+ * boundary to the nearest minute from the parent's start, with ties rounding
+ * up, and ends the last child at the parent's end. Calendar stepping can run
+ * backward below a month when a month-end date clamps to a shorter month.
  */
 export const subdivideProportionally = Function.dual<
   <Label>(
@@ -122,13 +121,17 @@ export const subdivideProportionally = Function.dual<
   ): ReadonlyArray<Placed<Label>> => {
     const startMs = parent.start.epochMilliseconds;
     const spanMs = parent.end.epochMilliseconds - startMs;
-    const totalYears = shares.reduce((sum, { years }) => sum + years, 0);
+    const divisor = shares.reduce((sum, { years }) => sum + years, 0) * MILLISECONDS_PER_MINUTE;
+    // Split off whole multiples before weighting to keep the remainder's
+    // product exact even when the full span in milliseconds is large.
+    const whole = Math.trunc(spanMs / divisor);
+    const remainderMs = spanMs % divisor;
     const periods: Array<Placed<Label>> = [];
     let cursor = parent.start;
     let elapsed = 0;
     for (const [index, { label, years }] of shares.entries()) {
       elapsed += years;
-      const offsetMinutes = Math.round((spanMs * elapsed) / totalYears / MILLISECONDS_PER_MINUTE);
+      const offsetMinutes = whole * elapsed + Math.round((remainderMs * elapsed) / divisor);
       const end =
         index === shares.length - 1
           ? parent.end

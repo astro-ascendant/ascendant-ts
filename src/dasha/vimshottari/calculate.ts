@@ -50,13 +50,13 @@ function balanceOf(moon: SourcePlanet) {
 }
 
 /**
- * The nine child shares of a period: the lords in cycle order from the
- * period's own lord, each weighted by its share of the 120-year cycle.
+ * The nine child weights in cycle order from the period's own lord.
+ * Keep the cycle years integral for proportional rounding.
  */
-function childSharesOf(lord: StarLord, parentYears: number) {
+function childWeightsOf(lord: StarLord) {
   return rotateLeft(STAR_LORD_CYCLE, STAR_LORD_CYCLE.indexOf(lord)).map((child) => ({
     label: child,
-    years: (parentYears * VIMSHOTTARI_YEARS[child]) / VIMSHOTTARI_CYCLE_YEARS,
+    years: VIMSHOTTARI_YEARS[child],
   }));
 }
 
@@ -68,7 +68,11 @@ function mahadashasFrom(sequence: readonly StarLord[], start: Moment["date"]) {
     Calendar.decimalYears,
   );
   return placed.map((period) => {
-    const shares = childSharesOf(period.label, VIMSHOTTARI_YEARS[period.label]);
+    const parentYears = VIMSHOTTARI_YEARS[period.label];
+    const shares = childWeightsOf(period.label).map(({ label, years }) => ({
+      label,
+      years: (parentYears * years) / VIMSHOTTARI_CYCLE_YEARS,
+    }));
     return MahaDasha.make({
       mahadasha: period.label,
       provenance: vimshottariDasha.provenance,
@@ -103,7 +107,7 @@ export const calculate = Effect.fn("astro-ascendant/dasha/vimshottari/calculate"
  * cycle of the Antardasha's actual span.
  */
 export function pratyantardashas(antardasha: AntarDasha): ReadonlyArray<PratyantarDasha> {
-  return Timeline.subdivideProportionally(antardasha, childSharesOf(antardasha.antardasha, 1)).map(
+  return Timeline.subdivideProportionally(antardasha, childWeightsOf(antardasha.antardasha)).map(
     (child) =>
       PratyantarDasha.make({
         mahadasha: antardasha.mahadasha,
@@ -123,7 +127,7 @@ export function pratyantardashas(antardasha: AntarDasha): ReadonlyArray<Pratyant
 export function sookshmas(pratyantardasha: PratyantarDasha): ReadonlyArray<SookshmaDasha> {
   return Timeline.subdivideProportionally(
     pratyantardasha,
-    childSharesOf(pratyantardasha.pratyantardasha, 1),
+    childWeightsOf(pratyantardasha.pratyantardasha),
   ).map((child) =>
     SookshmaDasha.make({
       mahadasha: pratyantardasha.mahadasha,
