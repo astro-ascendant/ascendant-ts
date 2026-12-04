@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Equal, Record } from "effect";
+import { Array as Arr, Effect, Equal, Record } from "effect";
 
 import * as SAV from "../src/sav/index.js";
 import { Zodiac } from "../src/utils/index.js";
@@ -45,8 +45,12 @@ describe("SAV", () => {
         "Venus",
         "Saturn",
       ] as const) {
-        const scores = Zodiac.SIGNS.map((sign) => result.reduced[planet][sign]);
-        const expected = scores.reduce((sum, score, index) => sum + score * multipliers[index]!, 0);
+        const scores = Arr.map(Zodiac.SIGNS, (sign) => result.reduced[planet][sign]);
+        const expected = Arr.reduce(
+          scores,
+          0,
+          (sum, score, index) => sum + score * multipliers[index]!,
+        );
         expect(result.shodhya_pinda[planet].rashi_pinda).toBe(expected);
       }
     }),
@@ -63,7 +67,7 @@ describe("SAV", () => {
         // include its house from that contributor.
         const result = yield* SAV.calculate(fixtures.placementsFromLongitudes());
 
-        expect(Zodiac.SIGNS.map((sign) => result.bhinna.Moon[sign])).toEqual([
+        expect(Arr.map(Zodiac.SIGNS, (sign) => result.bhinna.Moon[sign])).toEqual([
           2, 4, 4, 5, 3, 3, 4, 6, 2, 4, 7, 5,
         ]);
       }),
@@ -86,9 +90,9 @@ describe("SAV", () => {
         Saturn: [1, 2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 2],
       } as const;
 
-      for (const [planet, scores] of Object.entries(expected)) {
+      for (const [planet, scores] of Record.toEntries(expected)) {
         expect(
-          Zodiac.SIGNS.map((sign) => result.reduced[planet as keyof typeof expected][sign]),
+          Arr.map(Zodiac.SIGNS, (sign) => result.reduced[planet as keyof typeof expected][sign]),
         ).toEqual(scores);
       }
     }),

@@ -126,7 +126,7 @@ function mapEvents(
   direction: TransitDirection,
 ): ReadonlyArray<TransitEvent> {
   const provenance = transitSearch.provenance;
-  return hits.map((hit) =>
+  return Arr.map(hits, (hit) =>
     TransitEvent.make({
       planet,
       moment: dateTimeOfJulianDay(hit.julianDay),

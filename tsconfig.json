@@ -147,6 +147,14 @@
             }
           },
           {
+            "include": ["examples/**/*.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "apiStabilityLeak": "off"
+              }
+            }
+          },
+          {
             "include": ["tests/**/*.ts"],
             "options": {
               "diagnosticSeverity": {

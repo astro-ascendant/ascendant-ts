@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { Array as Arr, Schema } from "effect";
 
 import { CircleAngle, Degree, Longitude } from "../src/chart/model.js";
 import { Zodiac } from "../src/utils/index.js";
@@ -61,7 +61,7 @@ describe("Zodiac", () => {
   });
 
   it("gives every Sign its lord, modality and starting longitude", () => {
-    expect(SIGNS.map((sign) => Zodiac.lordOf(sign))).toEqual([
+    expect(Arr.map(SIGNS, (sign) => Zodiac.lordOf(sign))).toEqual([
       "Mars",
       "Venus",
       "Mercury",
@@ -75,7 +75,7 @@ describe("Zodiac", () => {
       "Saturn",
       "Jupiter",
     ]);
-    expect(SIGNS.slice(0, 6).map((sign) => Zodiac.modalityOf(sign))).toEqual([
+    expect(Arr.map(SIGNS.slice(0, 6), (sign) => Zodiac.modalityOf(sign))).toEqual([
       "Movable",
       "Fixed",
       "Dual",

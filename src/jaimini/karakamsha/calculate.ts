@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
 
 import { getDivisionalTarget } from "../../chart/divisional-mapping/calculate.js";
 import { Placements } from "../../chart/model.js";
@@ -33,7 +33,7 @@ export const calculate = Effect.fn("astro-ascendant/jaimini/karakamsha/calculate
   );
 
   const karakamshaPlacements = yield* Effect.all(
-    charaKarakas.assignments.Atmakaraka.map((holder) =>
+    Arr.map(charaKarakas.assignments.Atmakaraka, (holder) =>
       Placement.exactlyOnce(placements, holder.planet, (actual) =>
         KarakamshaEvidenceError.make({ placement: holder.planet, expected: 1, actual }),
       ).pipe(

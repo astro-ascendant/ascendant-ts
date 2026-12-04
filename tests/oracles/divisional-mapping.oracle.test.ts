@@ -33,7 +33,7 @@
  */
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
 import type { Calibration } from "@tanstack/oracles";
-import { Cause, Effect, Exit } from "effect";
+import { String as Str, Array as Arr, Option, Cause, Effect, Exit } from "effect";
 
 import { getDivisionalTarget } from "../../src/chart/divisional-mapping/index.js";
 import { Division as SupportedDivision } from "../../src/chart/index.js";
@@ -74,8 +74,8 @@ function samples({ division, side }: History) {
 
 function model(history: History) {
   const { division, side } = history;
-  const below = side.endsWith("below");
-  return samples(history).map(({ edge, input, boundary, lowerAnchor }) => {
+  const below = Str.endsWith("below")(side);
+  return Arr.map(samples(history), ({ edge, input, boundary, lowerAnchor }) => {
     const band = (edge + 12 * division - Number(below)) % (12 * division);
     const signIndex = division === 2 ? horaSigns[band % 4]! : band % 12;
     const degree = below
@@ -116,7 +116,7 @@ function matchesTarget(actual: unknown, expected: Target): boolean {
 }
 
 function boundaryOracle(division: Division) {
-  const histories = sides.map((side) => ({ division, side }));
+  const histories = Arr.map(sides, (side) => ({ division, side }));
   return {
     histories: { enumerated: histories, states: sides },
     label(history: History) {
@@ -136,7 +136,7 @@ function check(law: string) {
     observations: ReadonlyArray<{ checkpoint: string; value: unknown }>,
     expected: ReturnType<typeof model>,
   ) {
-    const mismatches = expected.flatMap(({ input, target }, index) => {
+    const mismatches = Arr.flatMap(expected, ({ input, target }, index) => {
       const actual = observations[index]?.value;
       return matchesTarget(actual, target) ? [] : [{ input, actual, expected: target }];
     });
@@ -153,13 +153,13 @@ function check(law: string) {
 
 function calibrations(law: string): ReadonlyArray<Calibration<History, History>> {
   const fields = ["signIndex", "degree", "longitude"] as const;
-  return fields.map((field) => ({
+  return Arr.map(fields, (field) => ({
     name: `rejects a wrong ${field}`,
     law,
     history: { enumerated: "at" },
     corrupt(trace, history) {
       const target = model(history)[0]!.target;
-      return trace.map((observation, index) =>
+      return Arr.map(trace, (observation, index) =>
         index === 0 ? { ...observation, value: { ...target, [field]: -1 } } : observation,
       );
     },
@@ -244,6 +244,7 @@ const sampleInputs = [
   721,
 ];
 const invalidInputs = [Number.NaN, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+const divisionCases = Arr.map(SupportedDivision.literals, (division) => ({ division }));
 
 oracleProperty({
   id: mappingLaw,
@@ -260,7 +261,7 @@ oracleProperty({
       "Representative inputs for each supported division. Only D1 is checked here for the exact sign.",
   },
   histories: {
-    enumerated: SupportedDivision.literals.map((division) => ({ division })),
+    enumerated: divisionCases,
     states: ["D1", "divisional"],
   },
   label: ({ division }) => `D${division}`,
@@ -268,14 +269,14 @@ oracleProperty({
   model: ({ division }) => ({
     d1:
       division === 1
-        ? sampleInputs.map((input) => {
+        ? Arr.map(sampleInputs, (input) => {
             const remainder = input % 360;
             const longitude = remainder < 0 ? remainder + 360 : remainder;
             const signIndex = Math.floor(longitude / 30);
             return { signIndex, degree: longitude - signIndex * 30, longitude };
           })
         : undefined,
-    invalid: invalidInputs.map(() => ({
+    invalid: Arr.map(invalidInputs, () => ({
       tag: "DivisionalMappingError",
       hasMessage: true,
       hasCause: true,
@@ -288,7 +289,9 @@ oracleProperty({
         observe("mapping", result.value);
         continue;
       }
-      const error = result.cause.reasons.find(Cause.isFailReason)?.error;
+      const error = Option.getOrUndefined(
+        Arr.findFirst(result.cause.reasons, Cause.isFailReason),
+      )?.error;
       observe(
         "mapping",
         error?._tag === "DivisionalMappingError"
@@ -302,7 +305,7 @@ oracleProperty({
     }
   },
   check(_history, trace, expected) {
-    const coordinates = trace.slice(0, sampleInputs.length).map(({ value }) => value);
+    const coordinates = Arr.map(trace.slice(0, sampleInputs.length), ({ value }) => value);
     for (const [index, value] of coordinates.entries()) {
       if (
         value === null ||
@@ -336,7 +339,7 @@ oracleProperty({
       differs(
         "invalid input",
         mappingLaw,
-        trace.slice(sampleInputs.length).map(({ value }) => value),
+        Arr.map(trace.slice(sampleInputs.length), ({ value }) => value),
         expected.invalid,
       ) ??
       pass
@@ -359,7 +362,7 @@ function bandCases(division: (typeof bandDivisions)[number]) {
   if (division === 27) {
     // Aries, Cancer, Libra, Capricorn are the starts for the four elements.
     const starts = [0, 3, 6, 9, 0, 3, 6, 9, 0, 3, 6, 9];
-    return starts.flatMap((start, sign) =>
+    return Arr.flatMap(starts, (start, sign) =>
       Array.from({ length: 27 }, (_, part) => ({
         input: sign * 30 + ((part + 0.5) * 30) / 27,
         target: (start + part) % 12,
@@ -381,14 +384,18 @@ function bandCases(division: (typeof bandDivisions)[number]) {
     [9, 5],
     [7, 5],
   ] as const;
-  return Array.from({ length: 12 }, (_, sign) => sign).flatMap((sign) => {
-    let start = 30 * sign;
-    return (sign % 2 === 0 ? odd : even).flatMap(([target, width]) => {
-      const samples = [start, start + 0.125, start + width - 0.125];
-      start += width;
-      return samples.map((input) => ({ input, target }));
-    });
-  });
+  return Arr.flatMap(
+    Array.from({ length: 12 }, (_, sign) => sign),
+    (sign) => {
+      let start = 30 * sign;
+      const bands: ReadonlyArray<readonly [number, number]> = sign % 2 === 0 ? odd : even;
+      return Arr.flatMap(bands, ([target, width]) => {
+        const samples = [start, start + 0.125, start + width - 0.125];
+        start += width;
+        return Arr.map(samples, (input) => ({ input, target }));
+      });
+    },
+  );
 }
 
 oracleProperty({
@@ -405,7 +412,7 @@ oracleProperty({
   histories: { enumerated: bandDivisions, states: ["D27", "D30"] },
   label: (division) => `D${division}`,
   reached: (division) => [`D${division}`],
-  model: (division) => bandCases(division).map(({ target }) => target),
+  model: (division) => Arr.map(bandCases(division), ({ target }) => target),
   driver(division, observe) {
     for (const { input } of bandCases(division)) {
       const result = Effect.runSyncExit(Effect.suspend(() => getDivisionalTarget(input, division)));
@@ -429,7 +436,7 @@ oracleProperty({
       law: bandLaw,
       history: { enumerated: "D27" },
       corrupt: (trace) =>
-        trace.map((entry, index) => (index === 0 ? { ...entry, value: 1 } : entry)),
+        Arr.map(trace, (entry, index) => (index === 0 ? { ...entry, value: 1 } : entry)),
     },
   ],
 });

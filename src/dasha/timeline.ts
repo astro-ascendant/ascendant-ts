@@ -5,7 +5,7 @@
  * periods active at an instant. A system supplies only its
  * sequence, its durations, and the calendar step it counts years in.
  */
-import { DateTime, Function } from "effect";
+import { Array as Arr, Option, DateTime, Function } from "effect";
 
 import type { CalendarStep } from "./calendar.js";
 import { contains, type DashaPeriod } from "./query.js";
@@ -119,7 +119,7 @@ export const subdivideProportionally = Function.dual<
     const startMs = parent.start.epochMilliseconds;
     const spanMs = parent.end.epochMilliseconds - startMs;
     const divisor =
-      wholeYearWeights.reduce((sum, { years }) => sum + years, 0) * MILLISECONDS_PER_MINUTE;
+      Arr.reduce(wholeYearWeights, 0, (sum, { years }) => sum + years) * MILLISECONDS_PER_MINUTE;
     // Split off whole multiples before weighting to keep the remainder's
     // product exact even when the full span in milliseconds is large.
     const whole = Math.trunc(spanMs / divisor);
@@ -156,8 +156,13 @@ export const activeAt = Function.dual<
     mahadashas: ReadonlyArray<Parent>,
     instant: DateTime.Utc,
   ): Active<Parent> | null => {
-    const mahadasha = mahadashas.find((period) => contains(period, instant));
-    const antardasha = mahadasha?.antardashas.find((period) => contains(period, instant));
-    return mahadasha === undefined || antardasha === undefined ? null : { mahadasha, antardasha };
+    const mahadasha = Option.getOrUndefined(
+      Arr.findFirst(mahadashas, (period) => contains(period, instant)),
+    );
+    if (mahadasha === undefined) return null;
+    const antardasha = Option.getOrUndefined(
+      Arr.findFirst(mahadasha.antardashas, (period) => contains(period, instant)),
+    );
+    return antardasha === undefined ? null : { mahadasha, antardasha };
   },
 );

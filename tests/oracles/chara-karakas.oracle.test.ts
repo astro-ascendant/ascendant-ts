@@ -17,7 +17,7 @@
  * classical planet by name and count.
  */
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
-import { Cause, Effect, Exit } from "effect";
+import { Array as Arr, Record as Rec, Option, Cause, Effect, Exit, Order } from "effect";
 import * as fc from "fast-check";
 
 import { Placements } from "../../src/chart/index.js";
@@ -48,25 +48,26 @@ const arbitrary = fc.record({
 type History = { tenths: number[]; rotation: number };
 
 function model({ tenths }: History) {
-  const ranges = planets.map((planet, index) => {
+  const ranges = Arr.map(planets, (planet, index) => {
     const degree = tenths[index]!;
-    const above = tenths.filter((other) => other > degree).length;
-    const tied = tenths.filter((other) => other === degree).length;
+    const above = Arr.filter(tenths, (other) => other > degree).length;
+    const tied = Arr.filter(tenths, (other) => other === degree).length;
     return { planet, degree: degree / 10, above, end: above + tied };
   });
-  const assignments = Object.fromEntries(
-    roles.map((role, rank) => [
+  const assignments = Rec.fromEntries(
+    Arr.map(roles, (role, rank) => [
       role,
-      ranges
-        .filter(({ above, end }) => above <= rank && rank < end)
-        .map(({ planet, degree }) => ({ planet, degree })),
+      Arr.map(
+        Arr.filter(ranges, ({ above, end }) => above <= rank && rank < end),
+        ({ planet, degree }) => ({ planet, degree }),
+      ),
     ]),
   );
   return { assignments, provenance };
 }
 
 function reaches({ tenths }: History) {
-  const ranks = tenths.toSorted((left, right) => right - left);
+  const ranks = Arr.sort(tenths, Order.flip(Order.Number));
   return [
     ...(ranks[0] === ranks[1] ? ["first tie"] : []),
     ...(ranks[2] === ranks[3] ? ["middle tie"] : []),
@@ -105,11 +106,11 @@ oracleProperty({
   model,
   reached: reaches,
   driver({ tenths, rotation }, observe) {
-    const longitudes = Object.fromEntries(
-      planets.map((planet, index) => [planet, (index * 300 + tenths[index]!) / 10]),
+    const longitudes = Rec.fromEntries(
+      Arr.map(planets, (planet, index) => [planet, (index * 300 + tenths[index]!) / 10]),
     );
     const placements = fixtures.placementsFromLongitudes(longitudes);
-    const reversed = placements.planets.toReversed();
+    const reversed = Arr.reverse(placements.planets);
     const reordered = Placements.make({
       lagna: placements.lagna,
       planets: [...reversed.slice(rotation), ...reversed.slice(0, rotation)],
@@ -151,6 +152,11 @@ oracleProperty({
   ],
 });
 
+const invalidPlacements = Arr.flatMap(planets, (planet) => [
+  { planet, count: 0 },
+  { planet, count: 2 },
+]);
+
 oracleProperty({
   id: evidenceLaw,
   owns: ["src/jaimini/chara-karakas/calculate.ts#calculate"],
@@ -162,10 +168,7 @@ oracleProperty({
     limits: "One invalid planet per chart.",
   },
   histories: {
-    enumerated: planets.flatMap((planet) => [
-      { planet, count: 0 },
-      { planet, count: 2 },
-    ]),
+    enumerated: invalidPlacements,
     states: ["missing", "duplicate"],
   },
   label: ({ planet, count }) => `${planet} × ${count}`,
@@ -183,7 +186,7 @@ oracleProperty({
     );
     const result = Effect.runSyncExit(Effect.suspend(() => calculate(chart)));
     const error = Exit.isFailure(result)
-      ? result.cause.reasons.find(Cause.isFailReason)?.error
+      ? Option.getOrUndefined(Arr.findFirst(result.cause.reasons, Cause.isFailReason))?.error
       : undefined;
     observe(
       "evidence error",

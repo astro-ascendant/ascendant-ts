@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Effect, Layer } from "effect";
+import { Array as Arr, DateTime, Effect, Layer } from "effect";
 
 import * as Chart from "../src/chart/index.js";
 import * as Transit from "../src/transit/index.js";
@@ -85,8 +85,8 @@ describe("Transit search window and dedup", () => {
         });
 
         expect(events).toHaveLength(2);
-        expect(events.every((event) => event.is_retrograde)).toBe(true);
-        const times = events.map((event) => DateTime.toEpochMillis(event.moment));
+        expect(Arr.every(events, (event) => event.is_retrograde)).toBe(true);
+        const times = Arr.map(events, (event) => DateTime.toEpochMillis(event.moment));
         expect(times[0]!).toBeGreaterThan(times[1]!);
         expect(minutesBetween(events[0]!.moment, expectedMoment(-58))).toBeLessThan(3);
         expect(minutesBetween(events[1]!.moment, expectedMoment(-118))).toBeLessThan(3);
@@ -107,8 +107,8 @@ describe("Transit search window and dedup", () => {
         });
 
         expect(events).toHaveLength(2);
-        expect(events.every((event) => event.kind === "sign-ingress")).toBe(true);
-        expect(events.every((event) => event.is_retrograde)).toBe(true);
+        expect(Arr.every(events, (event) => event.kind === "sign-ingress")).toBe(true);
+        expect(Arr.every(events, (event) => event.is_retrograde)).toBe(true);
       }),
     );
   });
@@ -152,7 +152,7 @@ describe("Transit search from exactly on a sign boundary", () => {
           kinds: ["sign-ingress"],
         });
 
-        expect(events.map((event) => event.sign)).toEqual(["Cancer", "Leo"]);
+        expect(Arr.map(events, (event) => event.sign)).toEqual(["Cancer", "Leo"]);
         expect(minutesBetween(events[1]!.moment, expectedMoment(30 / 0.14))).toBeLessThan(3);
       }),
     );

@@ -1,5 +1,5 @@
 import * as Swisseph from "@swisseph/node";
-import { DateTime, Effect, Schema, Semaphore } from "effect";
+import { Record as Rec, DateTime, Effect, Schema, Semaphore } from "effect";
 import type { DateTime as DateTimeType } from "effect/DateTime";
 
 import { type Ayanamsa, type HouseSystem } from "../astro-params/model.js";
@@ -93,7 +93,7 @@ export const calculateHouses = Effect.fn("astro-ascendant/swisseph/calculateHous
           houseSystem === "WholeSign"
             ? signStart + (house - 1) * 30
             : (yield* nativeCuspOf(houses, house)) - offset;
-        return [house, Longitude.normalize(cusp)] as const;
+        return [String(house), Longitude.normalize(cusp)] as const;
       }),
     );
     const angles = ChartAngles.make({
@@ -109,7 +109,7 @@ export const calculateHouses = Effect.fn("astro-ascendant/swisseph/calculateHous
 
     return yield* Schema.decodeUnknownEffect(HouseData)({
       houseSystem,
-      cusps: Object.fromEntries(cusps),
+      cusps: Rec.fromEntries(cusps),
       angles,
     });
   }).pipe(ephemerisError("calculateHouses"));

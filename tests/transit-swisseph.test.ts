@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Effect, Layer } from "effect";
+import { Array as Arr, DateTime, Effect, Layer } from "effect";
 
 import * as AstroParams from "../src/astro-params/index.js";
 import * as Chart from "../src/chart/index.js";
@@ -79,7 +79,7 @@ describe("Transit search against a dense scan of the Swiss Ephemeris", () => {
             );
             expect(failure._tag).toBe("TransitSearchExhausted");
             if (failure._tag !== "TransitSearchExhausted") return yield* Effect.die(failure);
-            expect(failure.found.every((event) => event.kind === kind)).toBe(true);
+            expect(Arr.every(failure.found, (event) => event.kind === kind)).toBe(true);
 
             const found = yield* Effect.forEach(failure.found, (event) =>
               ephemeris.dateToJulianDay(event.moment),

@@ -35,7 +35,7 @@ const LORD_YEARS = {
 const VENUS_ORDER_DAYS = [20, 6, 10, 7, 18, 16, 19, 17, 7];
 
 function lengthsOf(periods: ReadonlyArray<Dasha.PratyantarDasha | Dasha.SookshmaDasha>) {
-  return periods.map(({ start, end }) => end.epochMilliseconds - start.epochMilliseconds);
+  return Array.map(periods, ({ start, end }) => end.epochMilliseconds - start.epochMilliseconds);
 }
 
 function expectTiles(
@@ -65,10 +65,11 @@ describe("Dasha levels", () => {
 
     const periods = Dasha.pratyantardashas(antardasha);
 
-    expect(periods.map(({ pratyantardasha }) => pratyantardasha)).toEqual(VENUS_ORDER);
-    expect(lengthsOf(periods)).toEqual(VENUS_ORDER_DAYS.map((days) => days * DAY));
+    expect(Array.map(periods, ({ pratyantardasha }) => pratyantardasha)).toEqual(VENUS_ORDER);
+    expect(lengthsOf(periods)).toEqual(Array.map(VENUS_ORDER_DAYS, (days) => days * DAY));
     expect(
-      periods.every(
+      Array.every(
+        periods,
         ({ mahadasha, antardasha }) => mahadasha === "Jupiter" && antardasha === "Venus",
       ),
     ).toBe(true);
@@ -87,9 +88,9 @@ describe("Dasha levels", () => {
 
     const periods = Dasha.sookshmas(pratyantardasha);
 
-    expect(periods.map(({ sookshma }) => sookshma)).toEqual(VENUS_ORDER);
-    expect(lengthsOf(periods)).toEqual(VENUS_ORDER_DAYS.map((days) => days * DAY));
-    expect(periods.every(({ pratyantardasha }) => pratyantardasha === "Venus")).toBe(true);
+    expect(Array.map(periods, ({ sookshma }) => sookshma)).toEqual(VENUS_ORDER);
+    expect(lengthsOf(periods)).toEqual(Array.map(VENUS_ORDER_DAYS, (days) => days * DAY));
+    expect(Array.every(periods, ({ pratyantardasha }) => pratyantardasha === "Venus")).toBe(true);
     expectTiles(pratyantardasha, periods);
   });
 

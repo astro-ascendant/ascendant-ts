@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Array as Arr, Effect, Order } from "effect";
 
 import { Ayanamsa } from "../astro-params/model.js";
 import { Longitude, type Rashis } from "../chart/model.js";
@@ -359,10 +359,10 @@ const refineStep = Effect.fnUntraced(function* (
     pushDedup(hits, candidate, precision);
   }
 
-  return hits.toSorted((first, second) =>
-    options.direction === "forward"
-      ? first.julianDay - second.julianDay
-      : second.julianDay - first.julianDay,
+  const chronological = Order.mapInput(Order.Number, (hit: RawHit) => hit.julianDay);
+  return Arr.sort(
+    hits,
+    options.direction === "forward" ? chronological : Order.flip(chronological),
   );
 });
 

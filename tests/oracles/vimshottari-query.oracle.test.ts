@@ -16,7 +16,7 @@
  * made against a controlled clock by omitting the time argument.
  */
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
-import { Cause, Clock, DateTime, Effect, Exit } from "effect";
+import { Array as Arr, Option, Cause, Clock, DateTime, Effect, Exit } from "effect";
 import * as fc from "fast-check";
 
 import { at } from "../../src/dasha/index.js";
@@ -73,15 +73,15 @@ function parents({ origin, spanMinutes, lordIndex }: History) {
 function subdivide(parent: Period): Period[] {
   const first = cycle.indexOf(parent.lord);
   const positions = Array.from({ length: 9 }, (_, index) => (first + index) % 9);
-  const cuts = positions.map((_, index) => {
-    const share = positions.slice(0, index).reduce((sum, lord) => sum + weights[lord]!, 0);
+  const cuts = Arr.map(positions, (_, index) => {
+    const share = Arr.reduce(positions.slice(0, index), 0, (sum, lord) => sum + weights[lord]!);
     // Round the elapsed share to the nearest minute using integer arithmetic.
     return (
       parent.start +
       minute * Math.floor(((parent.end - parent.start) * share + 60 * minute) / (120 * minute))
     );
   });
-  return positions.map((position, index) => ({
+  return Arr.map(positions, (position, index) => ({
     lord: cycle[position]!,
     start: cuts[index]!,
     end: cuts[index + 1] ?? parent.end,
@@ -102,22 +102,27 @@ function queryTimes(history: History) {
     sookshma.start,
     top[1]!.period.end,
   ];
-  return boundaries.flatMap((boundary) => [boundary - 1, boundary, boundary + 1]);
+  return Arr.flatMap(boundaries, (boundary) => [boundary - 1, boundary, boundary + 1]);
 }
 
 function model(history: History) {
-  const branches = parents(history).flatMap(({ period, children }) =>
-    children.flatMap((antar) =>
-      subdivide(antar).flatMap((pratyantar) =>
-        subdivide(pratyantar).map((sookshma) => [period, antar, pratyantar, sookshma] as const),
+  const branches = Arr.flatMap(parents(history), ({ period, children }) =>
+    Arr.flatMap(children, (antar) =>
+      Arr.flatMap(subdivide(antar), (pratyantar) =>
+        Arr.map(
+          subdivide(pratyantar),
+          (sookshma) => [period, antar, pratyantar, sookshma] as const,
+        ),
       ),
     ),
   );
-  return queryTimes(history).map((instant) => ({
+  return Arr.map(queryTimes(history), (instant) => ({
     instant,
     active:
-      branches.find((branch) =>
-        branch.every(({ start, end }) => start <= instant && instant < end),
+      Option.getOrUndefined(
+        Arr.findFirst(branches, (branch) =>
+          Arr.every(branch, ({ start, end }) => start <= instant && instant < end),
+        ),
       ) ?? null,
   }));
 }
@@ -180,11 +185,11 @@ oracleProperty({
   ],
   model,
   driver(history, observe) {
-    const timeline = parents(history).map(({ period, children }) => ({
+    const timeline = Arr.map(parents(history), ({ period, children }) => ({
       ...dates(period),
       mahadasha: period.lord,
       provenance: vimshottariDasha.provenance,
-      antardashas: children.map((child) => ({
+      antardashas: Arr.map(children, (child) => ({
         ...dates(child),
         mahadasha: period.lord,
         antardasha: child.lord,
@@ -216,18 +221,19 @@ oracleProperty({
         String(instant),
         active == null
           ? active
-          : (
+          : Arr.map(
               [
                 [active.mahadasha?.mahadasha, active.mahadasha],
                 [active.antardasha?.antardasha, active.antardasha],
                 [active.pratyantardasha?.pratyantardasha, active.pratyantardasha],
                 [active.sookshma?.sookshma, active.sookshma],
-              ] as const
-            ).map(([lord, period]) => ({
-              lord,
-              start: period?.start.epochMilliseconds,
-              end: period?.end.epochMilliseconds,
-            })),
+              ] as const,
+              ([lord, period]) => ({
+                lord,
+                start: period?.start.epochMilliseconds,
+                end: period?.end.epochMilliseconds,
+              }),
+            ),
       );
     }
   },
@@ -244,7 +250,7 @@ oracleProperty({
       law,
       history: { constructed: "leap-day boundaries" },
       corrupt(trace) {
-        return trace.map((observation, index) =>
+        return Arr.map(trace, (observation, index) =>
           index === 1 ? { ...observation, value: null } : observation,
         );
       },

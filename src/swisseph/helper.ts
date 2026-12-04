@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Record as Rec, Effect } from "effect";
 
 import type { Ayanamsa, HouseSystem } from "../astro-params/model.js";
 import type { Houses, Planets } from "../chart/model.js";
@@ -22,7 +22,7 @@ export const nativeCuspOf = Effect.fnUntraced(function* (
 
 /** Reads a native id only for an own, string key of a mapping table, so inherited or non-string keys never match. */
 function ownEntry<V>(table: Readonly<Record<string, V>>, key: unknown): V | undefined {
-  return typeof key === "string" && Object.hasOwn(table, key) ? table[key] : undefined;
+  return typeof key === "string" && Rec.has(table, key) ? table[key] : undefined;
 }
 
 export const siderealModeOf = Effect.fnUntraced(function* (ayanamsa: Ayanamsa) {

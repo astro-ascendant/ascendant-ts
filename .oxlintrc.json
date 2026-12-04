@@ -1,7 +1,20 @@
 {
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
-  "options": {
-    "typeAware": true
+  "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
+  "rules": {
+    "effecttsgo/api-stability-leak": "warn",
+    "effecttsgo/prefer-effect-array": "warn",
+    "effecttsgo/prefer-effect-record": "warn",
+    "effecttsgo/prefer-effect-string": "warn",
+    "effecttsgo/unstable-api-usage": "off"
   },
-  "ignorePatterns": ["dist/**"]
+  "ignorePatterns": ["dist/**"],
+  "overrides": [
+    {
+      "files": ["examples/**/*.ts"],
+      "rules": {
+        "effecttsgo/api-stability-leak": "off"
+      }
+    }
+  ]
 }

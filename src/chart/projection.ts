@@ -81,7 +81,7 @@ const mapPoints = Effect.fnUntraced(
 );
 
 function validateHouseCusps(cusps: ReadonlyArray<Longitude>) {
-  const directions = cusps.map((cusp, index) =>
+  const directions = Array.map(cusps, (cusp, index) =>
     Order.Number(cusp, Array.getUnsafe(cusps, (index + 1) % cusps.length)),
   );
   const wrapIndex = directions.indexOf(1);
@@ -100,26 +100,34 @@ function planetsInCuspHouses(
   cusps: ReadonlyArray<Longitude>,
   wrapIndex: number,
 ): ReadonlyArray<readonly Planet[]> {
-  const occupants = cusps.map((): Planet[] => []);
+  const occupants = Array.map(cusps, (): Planet[] => []);
   for (const planet of planets) {
-    const index = cusps.findIndex((cusp, index) => {
-      const nextCusp = Array.getUnsafe(cusps, (index + 1) % cusps.length);
-      return index === wrapIndex
-        ? cusp <= planet.longitude || planet.longitude < nextCusp
-        : cusp <= planet.longitude && planet.longitude < nextCusp;
-    });
+    const index = Option.getOrThrow(
+      Array.findFirstIndex(cusps, (cusp, index) => {
+        const nextCusp = Array.getUnsafe(cusps, (index + 1) % cusps.length);
+        return index === wrapIndex
+          ? cusp <= planet.longitude || planet.longitude < nextCusp
+          : cusp <= planet.longitude && planet.longitude < nextCusp;
+      }),
+    );
     Array.getUnsafe(occupants, index).push(planet);
   }
   return occupants;
 }
 
 function houseOfPlanet(planet: Planets, houses: readonly D1House[]): Houses {
-  const index = houses.findIndex((house) => house.planets.some((item) => item.name === planet));
+  const index = Option.getOrElse(
+    Array.findFirstIndex(houses, (house) =>
+      Array.some(house.planets, (item) => item.name === planet),
+    ),
+    () => -1,
+  );
   return (index + 1) as Houses;
 }
 
 function ownedHouses(planet: Planets, houses: readonly D1House[]): readonly Houses[] {
-  return Houses.literals.filter(
+  return Array.filter(
+    Houses.literals,
     (house) =>
       Zodiac.lordOf(Zodiac.signOfLongitude(Array.getUnsafe(houses, house - 1).cusp)) === planet,
   );
@@ -140,12 +148,14 @@ const planetsInStarOf = Effect.fnUntraced(function* (
 
 /** A node's agent: its nearest conjunct planet in the same house, else its Sign lord. */
 function agentOf(node: Planet, houses: readonly D1House[]): Planets {
-  const house = houses.find((item) => item.planets.some(({ name }) => name === node.name));
+  const house = Option.getOrUndefined(
+    Array.findFirst(houses, (item) => Array.some(item.planets, ({ name }) => name === node.name)),
+  );
   const conjunction =
     house === undefined
       ? undefined
       : Array.sort(
-          house.planets.filter((item) => item.name !== node.name),
+          Array.filter(house.planets, (item) => item.name !== node.name),
           Order.mapInput(Order.Number, (candidate: Planet) =>
             Zodiac.separation(candidate.longitude, node.longitude),
           ),
@@ -200,7 +210,7 @@ const houseSignificatorsOf = Effect.fnUntraced(function* (
   chartHouse: D1House,
   planets: readonly Planet[],
 ) {
-  const occupants = chartHouse.planets.map((planet) => planet.name);
+  const occupants = Array.map(chartHouse.planets, (planet) => planet.name);
   const owner = Zodiac.lordOf(Zodiac.signOfLongitude(chartHouse.cusp));
   const level1 = (yield* Effect.forEach(occupants, (o) => planetsInStarOf(o, planets))).flat();
   const level3 = yield* planetsInStarOf(owner, planets);
@@ -217,9 +227,11 @@ const significationsOf = Effect.fnUntraced(function* (
   date: DateTimeType,
   longitude: number,
 ) {
-  const allHouses = Houses.literals.map((house) => houses[house]);
-  const planets = allHouses.flatMap((house) => house.planets);
-  const byName = HashMap.fromIterable(planets.map((planet) => [planet.name, planet] as const));
+  const allHouses = Array.map(Houses.literals, (house) => houses[house]);
+  const planets = Array.flatMap(allHouses, (house) => house.planets);
+  const byName = HashMap.fromIterable(
+    Array.map(planets, (planet) => [planet.name, planet] as const),
+  );
 
   const significations = yield* Effect.forEach(Planets.literals, (planet) =>
     planetSignificationOf(planet, byName, allHouses),
@@ -268,7 +280,7 @@ const d1Chart = Effect.fnUntraced(function* (
   sex: Sex | undefined,
 ) {
   const { lagna, planets } = yield* mapPoints(placements, 1);
-  const cusps = Houses.literals.map((house) => evidence.cusps[house]);
+  const cusps = Array.map(Houses.literals, (house) => evidence.cusps[house]);
   const wrapIndex = yield* validateHouseCusps(cusps);
   const occupants = planetsInCuspHouses(planets, cusps, wrapIndex);
 
@@ -313,7 +325,7 @@ const divisionalChart = Effect.fnUntraced(function* (
   const { lagna, planets } = yield* mapPoints(placements, division);
   const lagnaIndex = Zodiac.rashiIndexOf(lagna.sign.name);
 
-  const entries = Houses.literals.map((house) => {
+  const entries = Array.map(Houses.literals, (house) => {
     const sign = Zodiac.signAt(lagnaIndex + house - 1);
     return [
       String(house),
@@ -322,7 +334,7 @@ const divisionalChart = Effect.fnUntraced(function* (
         cusp: Zodiac.signStartOf(sign),
         signLord: Zodiac.lordOf(sign),
         significations: HOUSE_SIGNIFICATIONS[house],
-        planets: planets.filter((planet) => planet.sign.name === sign),
+        planets: Array.filter(planets, (planet) => planet.sign.name === sign),
         lagna: house === 1 ? lagna : null,
       }),
     ] as const;

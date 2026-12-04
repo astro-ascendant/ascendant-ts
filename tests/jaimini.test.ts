@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Equal } from "effect";
+import { Array as Arr, Effect, Equal } from "effect";
 
 import * as Argala from "../src/jaimini/argala/index.js";
 import * as ArudhaPada from "../src/jaimini/arudha-pada/index.js";
@@ -78,8 +78,12 @@ describe("named Jaimini calculations", () => {
 
       expect(forward.direction).toBe("forward");
       expect(forward.referenceSign).toBe("Aries");
-      expect(forward.supporting.map(({ sign }) => sign)).toEqual(["Taurus", "Cancer", "Aquarius"]);
-      expect(forward.obstructing.map(({ sign }) => sign)).toEqual([
+      expect(Arr.map(forward.supporting, ({ sign }) => sign)).toEqual([
+        "Taurus",
+        "Cancer",
+        "Aquarius",
+      ]);
+      expect(Arr.map(forward.obstructing, ({ sign }) => sign)).toEqual([
         "Pisces",
         "Capricorn",
         "Gemini",

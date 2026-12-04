@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime } from "effect";
+import { Array as Arr, DateTime } from "effect";
 
 import { Calendar } from "../src/dasha/calendar.js";
 import * as Timeline from "../src/dasha/timeline.js";
@@ -22,7 +22,7 @@ describe("Dasha timeline", () => {
       Calendar.wholeMonths,
     );
 
-    expect(periods.map(({ label }) => label)).toEqual(["a", "b", "c"]);
+    expect(Arr.map(periods, ({ label }) => label)).toEqual(["a", "b", "c"]);
     expect(iso(periods[0]!.start)).toBe(iso(START));
     for (const [index, period] of periods.slice(1).entries()) {
       expect(iso(period.start)).toBe(iso(periods[index]!.end));
@@ -33,7 +33,7 @@ describe("Dasha timeline", () => {
   it("subdivides without gaps and clamps the last child to the parent end", () => {
     const parent = { start: START, end: Calendar.decimalYears(START, 7) };
     // Shares that do not sum exactly to the parent's years still end on its end.
-    const shares = [2, 2, 2.5].map((years, index) => ({
+    const shares = Arr.map([2, 2, 2.5], (years, index) => ({
       label: index,
       years,
     }));

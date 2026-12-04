@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { Array as Arr } from "effect";
 
 import { Longitude } from "../src/chart/model.js";
 import type { LongitudeSample, RawHit } from "../src/transit/search.js";
@@ -34,7 +35,7 @@ describe("Transit sweep", () => {
   it("completes once the count is reached, keeping only the requested hits", () => {
     const state = step(startSweep(sample(0), null, BOUNDS), 10, [hit(3), hit(5), hit(7)]);
     expect(state._tag).toBe("Complete");
-    expect(state.hits.map(({ julianDay }) => julianDay)).toEqual([3, 5]);
+    expect(Arr.map(state.hits, ({ julianDay }) => julianDay)).toEqual([3, 5]);
   });
 
   it("drops a repeat of the last crossing found from the neighbouring step", () => {

@@ -1,4 +1,4 @@
-import { Console, Effect, Record } from "effect";
+import { Array as Arr, Console, Effect, Record } from "effect";
 
 import { Chart, SAV } from "../src/index.js";
 import type { ExampleInput } from "./input.js";
@@ -6,7 +6,7 @@ import type { ExampleInput } from "./input.js";
 const printSAV = Effect.fn(function* (result: SAV.AshtakavargaResult) {
   yield* Console.log("Bhinnashtakavarga and Sarvashtakavarga");
   yield* Console.table(
-    Record.keys(result.sarva).map((rashi) => ({
+    Arr.map(Record.keys(result.sarva), (rashi) => ({
       Rashi: rashi,
       Sun: result.bhinna.Sun[rashi],
       Moon: result.bhinna.Moon[rashi],
@@ -22,7 +22,7 @@ const printSAV = Effect.fn(function* (result: SAV.AshtakavargaResult) {
 
   yield* Console.log("Reduced Bhinnashtakavarga");
   yield* Console.table(
-    Record.keys(result.sarva).map((rashi) => ({
+    Arr.map(Record.keys(result.sarva), (rashi) => ({
       Rashi: rashi,
       Sun: result.reduced.Sun[rashi],
       Moon: result.reduced.Moon[rashi],
@@ -36,7 +36,7 @@ const printSAV = Effect.fn(function* (result: SAV.AshtakavargaResult) {
 
   yield* Console.log("Shodhya Pinda");
   yield* Console.table(
-    SAV.AshtakavargaPlanets.literals.map((planet) => ({
+    Arr.map(SAV.AshtakavargaPlanets.literals, (planet) => ({
       Planet: planet,
       "Rashi Pinda": result.shodhya_pinda[planet].rashi_pinda,
       "Graha Pinda": result.shodhya_pinda[planet].graha_pinda,

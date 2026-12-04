@@ -17,7 +17,7 @@
  * An antipodal crossing alone leaves that request exhausted with no hits.
  */
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
-import { Cause, DateTime, Effect, Exit, Layer } from "effect";
+import { Array as Arr, Option, Cause, DateTime, Effect, Exit, Layer } from "effect";
 import * as fc from "fast-check";
 
 import { Longitude } from "../../src/chart/index.js";
@@ -52,7 +52,7 @@ type History = {
 };
 
 function model({ kind, target, speed }: History) {
-  return directions.map((direction) => ({
+  return Arr.map(directions, (direction) => ({
     direction,
     kind,
     planet: "Mars",
@@ -168,7 +168,7 @@ oracleProperty({
       }
       observe(
         direction,
-        result.value.map((event) => ({
+        Arr.map(result.value, (event) => ({
           event: {
             direction: event.direction,
             kind: event.kind,
@@ -186,13 +186,13 @@ oracleProperty({
     for (const [index, event] of expected.entries()) {
       const checkpoint = event.direction;
       const hits = trace[index]?.value;
-      if (!Array.isArray(hits) || hits.length !== 1) {
+      if (!Arr.isArray(hits) || hits.length !== 1) {
         return violation(checkpoint, "expected exactly one crossing", law, {
           actual: hits,
           expected: event,
         });
       }
-      const hit: { event: unknown; minutes: number; longitude: number } = hits[0];
+      const hit = hits[0] as { event: unknown; minutes: number; longitude: number };
       const wrong = differs(checkpoint, law, hit.event, event, "crossing metadata differs");
       if (wrong !== undefined) return wrong;
       if (!(hit.minutes <= precisionMinutes)) {
@@ -231,6 +231,11 @@ oracleProperty({
 });
 
 const oppositeLaw = "A transit crossing the antipode leaves the fixed target unmet";
+const oppositeCases = Arr.flatMap(directions, (direction) =>
+  Arr.flatMap([-0.5, 0.5], (speed) =>
+    Arr.map(["longitude-hit", "cusp-crossing"] as const, (kind) => ({ direction, speed, kind })),
+  ),
+);
 
 oracleProperty({
   id: oppositeLaw,
@@ -244,11 +249,7 @@ oracleProperty({
       "Linear Mars motion across the point opposite the fixed 90° target, with no true crossing in the window.",
   },
   histories: {
-    enumerated: directions.flatMap((direction) =>
-      [-0.5, 0.5].flatMap((speed) =>
-        (["longitude-hit", "cusp-crossing"] as const).map((kind) => ({ direction, speed, kind })),
-      ),
-    ),
+    enumerated: oppositeCases,
     states: directions,
   },
   label: ({ direction, speed, kind }) => `${kind} ${direction} at ${speed}° per day`,
@@ -269,14 +270,16 @@ oracleProperty({
       transitFixtures.linearLayer(270, speed),
     );
     if (Exit.isSuccess(result)) {
-      observe("target", { kinds: result.value.map((event) => event.kind) });
+      observe("target", { kinds: Arr.map(result.value, (event) => event.kind) });
       return;
     }
-    const error = result.cause.reasons.find(Cause.isFailReason)?.error;
+    const error = Option.getOrUndefined(
+      Arr.findFirst(result.cause.reasons, Cause.isFailReason),
+    )?.error;
     observe(
       "target",
       error?._tag === "TransitSearchExhausted"
-        ? { tag: error._tag, found: error.found.map((event) => event.kind) }
+        ? { tag: error._tag, found: Arr.map(error.found, (event) => event.kind) }
         : Cause.pretty(result.cause),
     );
   },

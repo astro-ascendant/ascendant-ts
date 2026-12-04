@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Context, Deferred, Effect, Fiber, Layer, Ref } from "effect";
+import { Array as Arr, String as Str, Context, Deferred, Effect, Fiber, Layer, Ref } from "effect";
 
 import { withPositionCache } from "../src/ephemeris/cached.js";
 import { JulianDay } from "../src/ephemeris/model.js";
@@ -37,7 +37,7 @@ describe("Ephemeris position cache", () => {
       );
 
       expect(yield* calls.pipe(Ref.get)).toBe(1);
-      expect(positions.map((position) => position.longitude)).toEqual(
+      expect(Arr.map(positions, (position) => position.longitude)).toEqual(
         Array.from({ length: 10 }, () => 100),
       );
     }),
@@ -48,7 +48,7 @@ describe("Ephemeris position cache", () => {
       const calls = yield* Ref.make(0);
       const cached = yield* succeedBackend(calls).pipe(buildCached);
       const invalid: ReadonlyArray<readonly [unknown, unknown, unknown]> = [
-        [JULIAN_DAY, "Sun", `Lahiri|${"x".repeat(10_000)}`],
+        [JULIAN_DAY, "Sun", `Lahiri|${Str.repeat(10_000)("x")}`],
         [JULIAN_DAY, "Sun", "toString"],
         [JULIAN_DAY, "Sun", ["Lahiri"]],
         [JULIAN_DAY, "Sun|Lahiri", "Lahiri"],

@@ -1,4 +1,4 @@
-import { Array, Function } from "effect";
+import { Option, Array, Function } from "effect";
 
 import { Zodiac } from "../../utils/index.js";
 import { EPS_PART } from "../../utils/position.js";
@@ -132,9 +132,12 @@ export const targetSignOf = Function.dual<
 
       const edges = oddRashi ? [5, 10, 18, 25] : [5, 12, 20, 25];
 
-      const band = edges.findIndex((edge) => degreeInSourceSign < edge);
+      const band = Option.getOrElse(
+        Array.findFirstIndex(edges, (edge) => degreeInSourceSign < edge),
+        () => targets.length - 1,
+      );
 
-      return Array.getUnsafe(targets, band === -1 ? targets.length - 1 : band);
+      return Array.getUnsafe(targets, band);
     }
 
     case 40:

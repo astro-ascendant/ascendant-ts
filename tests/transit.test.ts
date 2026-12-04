@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Effect, Layer } from "effect";
+import { Array as Arr, DateTime, Effect, Layer } from "effect";
 
 import * as Chart from "../src/chart/index.js";
 import * as Swisseph from "../src/swisseph/index.js";
@@ -160,7 +160,9 @@ describe("Transit search over linear motion", () => {
           kinds: ["sign-ingress"],
           includeCharts: [9, 9, 1, 9],
         });
-        expect(event?.calculation?.charts.map((chart) => chart.division)).toEqual([1, 9]);
+        expect(Arr.map(event?.calculation?.charts ?? [], (chart) => chart.division)).toEqual([
+          1, 9,
+        ]);
       }),
     );
   });
@@ -202,7 +204,7 @@ describe("Transit search over linear motion", () => {
           expect(Number(event.longitude)).toBeCloseTo(100, 2);
           expect(minutesBetween(event.moment, expectedMoment(expected[index]!))).toBeLessThan(2);
         }
-        expect(events.map((event) => event.is_retrograde)).toEqual([false, true, false]);
+        expect(Arr.map(events, (event) => event.is_retrograde)).toEqual([false, true, false]);
       }),
     );
 
@@ -243,8 +245,8 @@ describe("Transit search over linear motion", () => {
         });
 
         expect(events).toHaveLength(2);
-        expect(events.every((event) => event.kind === "station")).toBe(true);
-        expect(events.map((event) => event.is_retrograde)).toEqual([true, false]);
+        expect(Arr.every(events, (event) => event.kind === "station")).toBe(true);
+        expect(Arr.map(events, (event) => event.is_retrograde)).toEqual([true, false]);
         expect(minutesBetween(events[0]!.moment, expectedMoment(FIRST_STATION))).toBeLessThan(3);
         expect(minutesBetween(events[1]!.moment, expectedMoment(SECOND_STATION))).toBeLessThan(3);
       }),

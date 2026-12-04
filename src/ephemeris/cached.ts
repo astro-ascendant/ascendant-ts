@@ -1,4 +1,4 @@
-import { Cache, Duration, Effect, Exit, Layer, Schema } from "effect";
+import { String as Str, Cache, Duration, Effect, Exit, Layer, Schema } from "effect";
 
 import { Ayanamsa } from "../astro-params/model.js";
 import { Planets } from "../chart/model.js";
@@ -38,7 +38,7 @@ const validatedCacheKey = Effect.fnUntraced(
 );
 
 const parseCacheKey = Effect.fnUntraced(function* (key: string) {
-  const [julianDayText, planetText, ayanamsaText] = key.split("|");
+  const [julianDayText, planetText, ayanamsaText] = Str.split(key, "|");
   const julianDay = yield* JulianDay.makeEffect(Number(julianDayText));
   const planet = yield* Schema.decodeUnknownEffect(Planets)(planetText);
   const ayanamsa = yield* Schema.decodeUnknownEffect(Ayanamsa)(ayanamsaText);

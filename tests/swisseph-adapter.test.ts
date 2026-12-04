@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Native from "@swisseph/node";
-import { DateTime, Effect } from "effect";
+import { Array as Arr, DateTime, Effect } from "effect";
 
 import * as AstroParams from "../src/astro-params/index.js";
 import * as Ephemeris from "../src/ephemeris/index.js";
@@ -103,7 +103,7 @@ describe("Swiss Ephemeris adapter", () => {
           ),
         );
 
-        expect(longitudes.some(Number.isNaN)).toBe(false);
+        expect(Arr.some(longitudes, Number.isNaN)).toBe(false);
         expect(new Set(longitudes).size).toBe(AstroParams.Ayanamsa.literals.length);
       }),
     );

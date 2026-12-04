@@ -1,4 +1,4 @@
-import { Console, DateTime, Effect } from "effect";
+import { Array as Arr, Console, DateTime, Effect } from "effect";
 import { Prompt } from "effect/cli";
 
 import { Chart, Transit } from "../src/index.js";
@@ -7,7 +7,7 @@ import type { ExampleInput } from "./input.js";
 export const transitExample = Effect.fn(function* ({ moment, latitude, longitude }: ExampleInput) {
   const planet = yield* Prompt.Select<Chart.Planets>({
     message: "Graha",
-    choices: Chart.Planets.literals.map((name) => ({ title: name, value: name })),
+    choices: Arr.map(Chart.Planets.literals, (name) => ({ title: name, value: name })),
   });
   const direction = yield* Prompt.Select<Transit.TransitDirection>({
     message: "Direction",
@@ -28,7 +28,7 @@ export const transitExample = Effect.fn(function* ({ moment, latitude, longitude
 
   yield* Console.log(`${planet} sign ingresses`);
   yield* Console.table(
-    events.map((event) => ({
+    Arr.map(events, (event) => ({
       Moment: DateTime.toDate(event.moment).toISOString(),
       Longitude: Number(event.longitude).toFixed(3),
       Sign: event.sign ?? "-",

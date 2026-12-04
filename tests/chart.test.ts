@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Array, Effect, Equal, Layer, Record, Schema } from "effect";
+import { Option, Array, Effect, Equal, Layer, Order, Record, Schema } from "effect";
 
 import * as AstroParams from "../src/astro-params/index.js";
 import * as Chart from "../src/chart/index.js";
@@ -19,12 +19,14 @@ function layerWith(
 }
 
 function planetsOf(chart: Chart.Chart): readonly Chart.Planet[] {
-  return Record.values(chart.houses).flatMap(({ planets }) => planets);
+  return Array.flatMap(Record.values(chart.houses), ({ planets }) => planets);
 }
 
 function houseOf(chart: Chart.Chart, planet: Chart.Planets): Chart.Houses | undefined {
-  return Chart.Houses.literals.find((house) =>
-    chart.houses[house].planets.some(({ name }) => name === planet),
+  return Option.getOrUndefined(
+    Array.findFirst(Chart.Houses.literals, (house) =>
+      Array.some(chart.houses[house].planets, ({ name }) => name === planet),
+    ),
   );
 }
 
@@ -63,7 +65,7 @@ describe("Chart calculation", () => {
           const { moment, latitude, longitude } = fixtures.locatedMoment();
           const input = Chart.ChartParams.make({ moment, latitude, longitude, sex });
           const { charts } = yield* Chart.generate(input, [9, 10]);
-          expect(charts.map((chart) => chart.sex)).toEqual([sex, sex, sex]);
+          expect(Array.map(charts, (chart) => chart.sex)).toEqual([sex, sex, sex]);
           for (const chart of charts) {
             const encoded = yield* Schema.encodeEffect(Chart.Chart)(chart);
             expect(encoded.sex).toBe(sex);
@@ -116,11 +118,11 @@ describe("Chart calculation", () => {
 
           expect(
             Equal.equals(
-              charts.map(({ division }) => division),
+              Array.map(charts, ({ division }) => division),
               [...expected],
             ),
           ).toBe(true);
-          expect(charts.every(({ houses }) => Record.size(houses) === 12)).toBe(true);
+          expect(Array.every(charts, ({ houses }) => Record.size(houses) === 12)).toBe(true);
         }
       }),
     );
@@ -160,7 +162,9 @@ describe("Chart calculation", () => {
         expect(d1.houses[1].lagna?.sign.name).toBe("Aries");
         expect(d1.houses[1].lagna?.longitude).toBe(placements.lagna.longitude);
         for (const source of placements.planets) {
-          const planet = planetsOf(d1).find(({ name }) => name === source.name);
+          const planet = Option.getOrUndefined(
+            Array.findFirst(planetsOf(d1), ({ name }) => name === source.name),
+          );
           expect(planet?.longitude).toBe(source.longitude);
         }
       }),
@@ -209,13 +213,13 @@ describe("Chart calculation", () => {
           const sign = Array.getUnsafe(Chart.Rashis.literals, (lagnaIndex + house - 1) % 12);
           expect(d9.houses[house].sign).toBe(sign);
           expect(d9.houses[house].cusp).toBe(Chart.Rashis.literals.indexOf(sign) * 30);
-          expect(d9.houses[house].planets.every((planet) => planet.sign.name === sign)).toBe(true);
+          expect(Array.every(d9.houses[house].planets, (planet) => planet.sign.name === sign)).toBe(
+            true,
+          );
         }
-        expect(
-          planetsOf(d9)
-            .map(({ name }) => name)
-            .sort(),
-        ).toEqual(Chart.Planets.literals.toSorted());
+        expect(Array.map(planetsOf(d9), ({ name }) => name).sort()).toEqual(
+          Array.sort(Chart.Planets.literals, Order.String),
+        );
       }),
     );
   });
@@ -248,7 +252,9 @@ describe("Chart calculation", () => {
     it.effect("keeps point sign lords distinct from the house cusp sign lord", () =>
       Effect.gen(function* () {
         const [d1] = (yield* Chart.generate(fixtures.locatedMoment())).charts;
-        const ketu = planetsOf(d1).find(({ name }) => name === "Ketu");
+        const ketu = Option.getOrUndefined(
+          Array.findFirst(planetsOf(d1), ({ name }) => name === "Ketu"),
+        );
         const lagna = d1.houses[1].lagna;
 
         expect(lagna?.sign.name).toBe("Libra");
@@ -272,8 +278,12 @@ describe("Chart calculation", () => {
         const { charts } = yield* Chart.generate(fixtures.locatedMoment(), [9]);
         const d9 = charts[1];
         if (d9 === undefined) return yield* Effect.die("Expected a D9 chart");
-        const saturn = planetsOf(d9).find(({ name }) => name === "Saturn");
-        const jupiter = planetsOf(d9).find(({ name }) => name === "Jupiter");
+        const saturn = Option.getOrUndefined(
+          Array.findFirst(planetsOf(d9), ({ name }) => name === "Saturn"),
+        );
+        const jupiter = Option.getOrUndefined(
+          Array.findFirst(planetsOf(d9), ({ name }) => name === "Jupiter"),
+        );
 
         expect(saturn?.is_retrograde).toBe(true);
         expect(jupiter?.is_retrograde).toBe(false);
@@ -283,8 +293,10 @@ describe("Chart calculation", () => {
     it.effect("derives dignity from each division's mapped sign", () =>
       Effect.gen(function* () {
         const { charts } = yield* Chart.generate(fixtures.locatedMoment(), [9]);
-        const jupiters = charts.map((chart) =>
-          planetsOf(chart).find(({ name }) => name === "Jupiter"),
+        const jupiters = Array.map(charts, (chart) =>
+          Option.getOrUndefined(
+            Array.findFirst(planetsOf(chart), ({ name }) => name === "Jupiter"),
+          ),
         );
 
         expect(jupiters[0]?.sign.name).toBe("Cancer");
@@ -308,7 +320,9 @@ describe("Chart calculation", () => {
       it.effect(`places the Moon at ${longitude} in ${name} pada ${pada}`, () =>
         Effect.gen(function* () {
           const calculation = yield* Chart.generate(fixtures.locatedMoment());
-          const moon = calculation.placements.planets.find((planet) => planet.name === "Moon");
+          const moon = Option.getOrUndefined(
+            Array.findFirst(calculation.placements.planets, (planet) => planet.name === "Moon"),
+          );
 
           expect(moon?.star).toEqual({ name, lord, pada });
         }),

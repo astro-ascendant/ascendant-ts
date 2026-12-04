@@ -17,7 +17,7 @@
  * validation, while the existing chart tests check the other chart fields.
  */
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
-import { Cause, Effect, Exit, Layer } from "effect";
+import { Array as Arr, Option, Record as Rec, Cause, Effect, Exit, Layer } from "effect";
 import * as fc from "fast-check";
 
 import * as AstroParams from "../../src/astro-params/index.js";
@@ -41,7 +41,7 @@ function wrap(longitude: number): number {
 
 function cuspsOf({ origin, widthOffsets }: History) {
   let longitude = origin * tick;
-  return widthOffsets.flatMap((offset) => {
+  return Arr.flatMap(widthOffsets, (offset) => {
     const pair = [wrap(longitude), wrap(longitude + 30 + offset)];
     longitude += 60;
     return pair;
@@ -73,17 +73,22 @@ function positionsOf(history: History) {
 
 function occupancyModel(history: History) {
   const cusps = cuspsOf(history);
-  const ordered = cusps.map((cusp, index) => ({ cusp, index })).sort((a, b) => a.cusp - b.cusp);
-  const destinations = Object.entries(positionsOf(history)).map(([planet, longitude]) => ({
+  const ordered = Arr.map(cusps, (cusp, index) => ({ cusp, index })).sort(
+    (a, b) => a.cusp - b.cusp,
+  );
+  const destinations = Arr.map(Rec.toEntries(positionsOf(history)), ([planet, longitude]) => ({
     planet,
-    house: (ordered.findLast(({ cusp }) => cusp <= longitude) ?? ordered.at(-1)!).index,
+    house: (
+      Option.getOrUndefined(Arr.findLast(ordered, ({ cusp }) => cusp <= longitude)) ??
+      ordered.at(-1)!
+    ).index,
   }));
-  return cusps.map((cusp, index) => ({
+  return Arr.map(cusps, (cusp, index) => ({
     cusp,
-    planets: destinations
-      .filter(({ house }) => house === index)
-      .map(({ planet }) => planet)
-      .sort(),
+    planets: Arr.map(
+      Arr.filter(destinations, ({ house }) => house === index),
+      ({ planet }) => planet,
+    ).sort(),
   }));
 }
 
@@ -165,9 +170,9 @@ oracleProperty({
       observe(
         "D1 houses",
         chart?.division === 1
-          ? Chart.Houses.literals.map((house) => ({
+          ? Arr.map(Chart.Houses.literals, (house) => ({
               cusp: chart.houses[house].cusp,
-              planets: chart.houses[house].planets.map(({ name }) => name).sort(),
+              planets: Arr.map(chart.houses[house].planets, ({ name }) => name).sort(),
             }))
           : Exit.isFailure(result)
             ? Cause.pretty(result.cause)
@@ -188,11 +193,11 @@ oracleProperty({
         return [
           {
             checkpoint: "D1 houses",
-            value: houses.map((house, index) => ({
+            value: Arr.map(houses, (house, index) => ({
               ...house,
               planets:
                 index === 0
-                  ? house.planets.filter((planet) => planet !== "Moon")
+                  ? Arr.filter(house.planets, (planet) => planet !== "Moon")
                   : index === 11
                     ? [...house.planets, "Moon"].sort()
                     : house.planets,
@@ -221,12 +226,12 @@ const cuspPartitions = [
   },
   {
     name: "repeated cusp",
-    cusps: validCusps.map((cusp, index) => (index === 1 ? validCusps[0]! : cusp)),
+    cusps: Arr.map(validCusps, (cusp, index) => (index === 1 ? validCusps[0]! : cusp)),
     valid: false,
   },
   {
     name: "cusps make two laps",
-    cusps: validCusps.map((cusp, index) =>
+    cusps: Arr.map(validCusps, (cusp, index) =>
       index === 1 ? validCusps[2]! : index === 2 ? validCusps[1]! : cusp,
     ),
     valid: false,
@@ -242,7 +247,7 @@ oracleProperty({
     authority: "src/chart/README.md (the cusps must divide the circle into twelve houses).",
     limits: "Normalized cusps, including tightly spaced values, with controlled ephemeris results.",
   },
-  histories: { enumerated: cuspPartitions, states: cuspPartitions.map(({ name }) => name) },
+  histories: { enumerated: cuspPartitions, states: Arr.map(cuspPartitions, ({ name }) => name) },
   label: ({ name }) => name,
   reached: ({ name }) => [name],
   model: ({ cusps, valid }) =>
@@ -252,12 +257,12 @@ oracleProperty({
       const chart = Exit.isSuccess(result) ? result.value?.charts?.[0] : undefined;
       if (chart?.division === 1) {
         observe("chart result", {
-          cusps: Chart.Houses.literals.map((house) => chart.houses[house].cusp),
+          cusps: Arr.map(Chart.Houses.literals, (house) => chart.houses[house].cusp),
         });
         return;
       }
       const error = Exit.isFailure(result)
-        ? result.cause.reasons.find(Cause.isFailReason)?.error
+        ? Option.getOrUndefined(Arr.findFirst(result.cause.reasons, Cause.isFailReason))?.error
         : undefined;
       observe(
         "chart result",

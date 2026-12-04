@@ -1,4 +1,4 @@
-import { Console, DateTime, Effect, Match } from "effect";
+import { Array as Arr, Console, DateTime, Effect, Match } from "effect";
 import { Prompt } from "effect/cli";
 
 import { Chart, Dasha } from "../src/index.js";
@@ -30,7 +30,7 @@ function spanOf(period: { readonly start: DateTime.Utc; readonly end: DateTime.U
 const printVimshottariDasha = Effect.fn(function* (timeline: Dasha.VimshottariDasha) {
   yield* Console.log("Vimshottari Mahadashas");
   yield* Console.table(
-    timeline.map((period) => ({
+    Arr.map(timeline, (period) => ({
       Mahadasha: period.mahadasha,
       Start: DateTime.formatIso(period.start),
       End: DateTime.formatIso(period.end),
@@ -42,7 +42,7 @@ const printVimshottariDasha = Effect.fn(function* (timeline: Dasha.VimshottariDa
       `${period.mahadasha} Mahadasha Antardashas (${DateTime.formatIso(period.start)} to ${DateTime.formatIso(period.end)})`,
     );
     yield* Console.table(
-      period.antardashas.map((antardasha) => ({
+      Arr.map(period.antardashas, (antardasha) => ({
         Antardasha: antardasha.antardasha,
         Start: DateTime.formatIso(antardasha.start),
         End: DateTime.formatIso(antardasha.end),
@@ -71,7 +71,7 @@ const printVimshottariDasha = Effect.fn(function* (timeline: Dasha.VimshottariDa
     `${current.mahadasha.mahadasha}-${current.antardasha.antardasha} Pratyantardashas`,
   );
   yield* Console.table(
-    Dasha.pratyantardashas(current.antardasha).map((period) => ({
+    Arr.map(Dasha.pratyantardashas(current.antardasha), (period) => ({
       Pratyantardasha: period.pratyantardasha,
       ...spanOf(period),
     })),
@@ -81,7 +81,7 @@ const printVimshottariDasha = Effect.fn(function* (timeline: Dasha.VimshottariDa
     `${current.mahadasha.mahadasha}-${current.antardasha.antardasha}-${current.pratyantardasha.pratyantardasha} Sookshmas`,
   );
   yield* Console.table(
-    Dasha.sookshmas(current.pratyantardasha).map((period) => ({
+    Arr.map(Dasha.sookshmas(current.pratyantardasha), (period) => ({
       Sookshma: period.sookshma,
       ...spanOf(period),
     })),
@@ -125,22 +125,22 @@ const printRashiDasha = Effect.fn(function* (timeline: Dasha.RashiDasha) {
       `Atmakaraka: ${timeline.brahma.selection.atmakaraka.planet} in ${timeline.brahma.selection.atmakaraka.sign} (${timeline.brahma.selection.atmakaraka.resolution})`,
     );
     yield* Console.table(
-      timeline.brahma.selection.rashiBalas.map((score) => ({
+      Arr.map(timeline.brahma.selection.rashiBalas, (score) => ({
         Sign: score.sign,
         Chara: score.charaBala,
         Sthira: score.sthiraBala,
         Drishti: score.drishtiBala,
         Planets: score.planetCount,
-        Aspecting: score.aspectingPlanets.join(", ") || "-",
+        Aspecting: Arr.join(score.aspectingPlanets, ", ") || "-",
         Total: score.total,
       })),
     );
     yield* Console.table(
-      timeline.brahma.selection.candidates.map((score) => ({
+      Arr.map(timeline.brahma.selection.candidates, (score) => ({
         Planet: score.planet,
         Sign: score.sign,
         Dignity: `${score.dignity} (${score.dignityBala})`,
-        Karaka: `${score.charaKarakaRoles.join(", ")} (${score.charaKarakaBala})`,
+        Karaka: `${Arr.join(score.charaKarakaRoles, ", ")} (${score.charaKarakaBala})`,
         Kendradi: `H${score.kendradiHouseFromAtmakaraka} (${score.kendradiBala})`,
         Degree: score.exactDegreeWithinSign,
         Natural: score.naturalStrength,
@@ -149,7 +149,7 @@ const printRashiDasha = Effect.fn(function* (timeline: Dasha.RashiDasha) {
     );
   }
   yield* Console.table(
-    timeline.mahadashas.map((period) => ({
+    Arr.map(timeline.mahadashas, (period) => ({
       Mahadasha: period.mahadasha,
       Start: DateTime.formatIso(period.start),
       End: DateTime.formatIso(period.end),
@@ -161,7 +161,7 @@ const printRashiDasha = Effect.fn(function* (timeline: Dasha.RashiDasha) {
       `${period.mahadasha} Mahadasha Antardashas (${DateTime.formatIso(period.start)} to ${DateTime.formatIso(period.end)})`,
     );
     yield* Console.table(
-      period.antardashas.map((antardasha) => ({
+      Arr.map(period.antardashas, (antardasha) => ({
         Antardasha: antardasha.antardasha,
         Start: DateTime.formatIso(antardasha.start),
         End: DateTime.formatIso(antardasha.end),

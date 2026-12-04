@@ -17,7 +17,7 @@
  * and cancellation remain covered by the existing cache tests.
  */
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
-import { Cause, Clock, Context, DateTime, Effect, Exit, Layer } from "effect";
+import { Array as Arr, Option, Cause, Clock, Context, DateTime, Effect, Exit, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import * as fc from "fast-check";
 
@@ -42,9 +42,9 @@ const backendFailure = {
   operation: "backend lookup",
   cause: "scripted first failure",
 };
-const keys = [2_460_000, 2_460_001].flatMap((day) =>
-  (["Sun", "Moon"] as const).flatMap((planet) =>
-    (["Lahiri", "Raman"] as const).map((ayanamsa) => ({ day, planet, ayanamsa })),
+const keys = Arr.flatMap([2_460_000, 2_460_001], (day) =>
+  Arr.flatMap(["Sun", "Moon"] as const, (planet) =>
+    Arr.map(["Lahiri", "Raman"] as const, (ayanamsa) => ({ day, planet, ayanamsa })),
   ),
 );
 const arbitrary = fc.record({
@@ -57,7 +57,7 @@ function model({ requests, failFirst }: History) {
   const attempts = new Set<number>();
   const successes = new Map<number, number>();
   const calls: (typeof keys)[number][] = [];
-  const positions = requests.map((index) => {
+  const positions = Arr.map(requests, (index) => {
     const cached = successes.get(index);
     if (cached !== undefined) return cached;
 
@@ -102,8 +102,8 @@ oracleProperty({
     ],
   },
   reached({ requests, failFirst }) {
-    const retried = requests.filter((index) => index === 0).length >= 3;
-    return failFirst && retried && [1, 2, 4].every((index) => requests.includes(index))
+    const retried = Arr.filter(requests, (index) => index === 0).length >= 3;
+    return failFirst && retried && Arr.every([1, 2, 4], (index) => requests.includes(index))
       ? ["retry and hit across key components"]
       : [];
   },
@@ -118,7 +118,8 @@ oracleProperty({
           calculatePosition: (julianDay, planet, ayanamsa) =>
             Effect.gen(function* () {
               const day = Number(julianDay);
-              const seen = calls.some(
+              const seen = Arr.some(
+                calls,
                 (call) => call.day === day && call.planet === planet && call.ayanamsa === ayanamsa,
               );
               calls.push({ day, planet, ayanamsa });
@@ -148,7 +149,9 @@ oracleProperty({
             positions.push(result.value?.longitude);
             continue;
           }
-          const error = result.cause.reasons.find(Cause.isFailReason)?.error;
+          const error = Option.getOrUndefined(
+            Arr.findFirst(result.cause.reasons, Cause.isFailReason),
+          )?.error;
           positions.push(
             error !== undefined
               ? {
@@ -173,7 +176,7 @@ oracleProperty({
       history: { constructed: "same-key retry then change each key component" },
       corrupt(_trace, history) {
         const expected = model(history);
-        const positions = expected.positions.map((position, index) =>
+        const positions = Arr.map(expected.positions, (position, index) =>
           index === 1 ? backendFailure : position,
         );
         return [{ checkpoint: "requests", value: { ...expected, positions } }];
@@ -242,13 +245,16 @@ oracleProperty({
       "src/ephemeris/cached.ts (PositionCacheOptions, documented success lifetime, and default TTL).",
     limits: "Sequential lookups, simulated time, and a full cache with one entry.",
   },
-  histories: { enumerated: lifetimeHistories, states: lifetimeHistories.map(({ name }) => name) },
+  histories: {
+    enumerated: lifetimeHistories,
+    states: Arr.map(lifetimeHistories, ({ name }) => name),
+  },
   label: ({ name }) => name,
   reached: ({ name }) => [name],
   model({ ttl, capacity, requests }) {
     const cached = new Map<number, { expires: number; value: number }>();
     let calls = 0;
-    return requests.map(([time, key]) => {
+    return Arr.map(requests, ([time, key]) => {
       const entry = cached.get(key);
       if (entry !== undefined && time < entry.expires) return entry.value;
       if (capacity === 1) cached.clear();
@@ -349,7 +355,7 @@ oracleProperty({
           Effect.sync(() => {
             const rotation = 30 * calls++;
             return houseData(
-              WHOLE_SIGN_CUSPS.map((cusp) => (cusp + rotation) % 360),
+              Arr.map(WHOLE_SIGN_CUSPS, (cusp) => (cusp + rotation) % 360),
               houseSystem,
             );
           }),
@@ -368,7 +374,7 @@ oracleProperty({
               return yield* Effect.forEach([0, 0], () =>
                 Effect.map(service.calculateHouses(day, 0, 0, "WholeSign", "Lahiri"), (houses) => ({
                   houseSystem: houses.houseSystem,
-                  cusps: Houses.literals.map((house) => houses.cusps[house]),
+                  cusps: Arr.map(Houses.literals, (house) => houses.cusps[house]),
                 })),
               );
             case "invalid position":
@@ -394,7 +400,9 @@ oracleProperty({
                     ),
                   );
                   if (Exit.isSuccess(exit)) return exit.value.longitude;
-                  const error = exit.cause.reasons.find(Cause.isFailReason)?.error;
+                  const error = Option.getOrUndefined(
+                    Arr.findFirst(exit.cause.reasons, Cause.isFailReason),
+                  )?.error;
                   return error !== undefined
                     ? {
                         tag: error._tag,
@@ -424,7 +432,7 @@ oracleProperty({
       law: adapterLaw,
       history: { enumerated: "invalid position" },
       corrupt: (trace) =>
-        trace.map((observation) => ({
+        Arr.map(trace, (observation) => ({
           ...observation,
           value:
             observation.value !== null && typeof observation.value === "object"
