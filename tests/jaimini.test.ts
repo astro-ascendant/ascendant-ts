@@ -20,61 +20,6 @@ const exactDegreePlacements = fixtures.placementsFromLongitudes({
 });
 
 describe("named Jaimini calculations", () => {
-  it.effect("assigns Chara Karaka roles in exact descending degree order", () =>
-    Effect.gen(function* () {
-      const result = yield* CharaKarakas.calculate(exactDegreePlacements);
-
-      expect(
-        Equal.equals(result.provenance, {
-          school: "Jaimini",
-          method: "exact-degree-shared-roles",
-          version: "2026-11-01",
-        }),
-      ).toBe(true);
-      expect(Equal.equals(result.assignments.Atmakaraka, [{ planet: "Saturn", degree: 16 }])).toBe(
-        true,
-      );
-      expect(Equal.equals(result.assignments.Darakaraka, [{ planet: "Sun", degree: 10 }])).toBe(
-        true,
-      );
-    }),
-  );
-
-  it.effect("shares every role occupied by an exact tie", () =>
-    Effect.gen(function* () {
-      const result = yield* CharaKarakas.calculate(
-        fixtures.placementsFromLongitudes({
-          Sun: 10,
-          Moon: 40,
-          Mars: 70,
-          Mercury: 100,
-          Jupiter: 130,
-          Venus: 165,
-          Saturn: 195,
-        }),
-      );
-
-      expect(
-        Equal.equals(result.assignments.Atmakaraka, [
-          { planet: "Venus", degree: 15 },
-          { planet: "Saturn", degree: 15 },
-        ]),
-      ).toBe(true);
-    }),
-  );
-
-  it.effect("reports missing Chara Karaka evidence through the typed failure channel", () =>
-    Effect.gen(function* () {
-      const exit = yield* Effect.exit(
-        CharaKarakas.calculate(fixtures.placementsFromLongitudes({}, { omit: ["Moon"] })),
-      );
-
-      expect(exit._tag).toBe("Failure");
-      if (exit._tag === "Failure")
-        expect(String(exit.cause)).toContain("CharaKarakasEvidenceError");
-    }),
-  );
-
   it.effect("returns the D9 sign for each Atmakaraka", () =>
     Effect.gen(function* () {
       const result = yield* Karakamsha.calculate(exactDegreePlacements);

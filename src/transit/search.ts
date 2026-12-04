@@ -188,9 +188,9 @@ const refineValue = Effect.fnUntraced(function* (
   const bounds: RefineBounds = { precisionMinutes, maxIterations: MAX_REFINE_ITERATIONS };
   let state = startRefine({ low, lowValue: valueOf(low), high, highValue: valueOf(high) }, bounds);
   while (state._tag === "Bracketing") {
-    const probe = nextProbe(state, derivativeOf);
-    const sample = yield* sampleAt(probe.day, planet, ayanamsa);
-    state = recordProbe(state, { probe, sample, value: valueOf(sample) }, bounds);
+    const day = nextProbe(state, derivativeOf);
+    const sample = yield* sampleAt(day, planet, ayanamsa);
+    state = recordProbe(state, { sample, value: valueOf(sample) }, bounds);
   }
   return state.sample;
 });
@@ -304,7 +304,6 @@ const fixedTargetHit = Effect.fnUntraced(function* (
   const hit: RefinedHit = {
     sample: refined,
     kind: target.kind,
-    // The refined sample can be on either side of the exact target.
     sign: Zodiac.signOfLongitude(target.longitude),
   };
   return hit;

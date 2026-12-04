@@ -112,13 +112,13 @@ export const Star = Schema.Struct({
   lord: Planets,
   pada: Pada,
 });
-export interface Star extends Schema.Schema.Type<typeof Star> {}
+export type Star = typeof Star.Type;
 
 export const Sign = Schema.Struct({
   name: Rashis,
   lord: RashiLords,
 });
-export interface Sign extends Schema.Schema.Type<typeof Sign> {}
+export type Sign = typeof Sign.Type;
 
 export const Planet = Schema.Struct({
   name: Planets,
@@ -128,7 +128,7 @@ export const Planet = Schema.Struct({
   in_sign: Schema.Array(PlanetDignity),
   sign: Sign,
 });
-export interface Planet extends Schema.Schema.Type<typeof Planet> {}
+export type Planet = typeof Planet.Type;
 
 export const Lagna = Schema.Struct({
   name: LagnaName,
@@ -136,7 +136,7 @@ export const Lagna = Schema.Struct({
   degree: Degree,
   sign: Sign,
 });
-export interface Lagna extends Schema.Schema.Type<typeof Lagna> {}
+export type Lagna = typeof Lagna.Type;
 
 /** A whole-sign house of a divisional chart: its Sign, lord and occupants. */
 export const DivisionalHouse = Schema.Struct({
@@ -147,7 +147,7 @@ export const DivisionalHouse = Schema.Struct({
   planets: Schema.Array(Planet),
   lagna: Schema.NullOr(Lagna),
 });
-export interface DivisionalHouse extends Schema.Schema.Type<typeof DivisionalHouse> {}
+export type DivisionalHouse = typeof DivisionalHouse.Type;
 
 /** A D1 house beginning at its House system cusp, with the cusp's KP lords. */
 export const D1House = Schema.Struct({
@@ -156,7 +156,7 @@ export const D1House = Schema.Struct({
   subLord: PlanetsLagna,
   subSubLord: PlanetsLagna,
 });
-export interface D1House extends Schema.Schema.Type<typeof D1House> {}
+export type D1House = typeof D1House.Type;
 
 export const D1Houses = Schema.Record(Houses, D1House);
 export type D1Houses = typeof D1Houses.Type;
@@ -170,14 +170,14 @@ export const SourcePlanet = Schema.Struct({
   is_retrograde: Schema.Boolean,
   star: Star,
 });
-export interface SourcePlanet extends Schema.Schema.Type<typeof SourcePlanet> {}
+export type SourcePlanet = typeof SourcePlanet.Type;
 
 export const SourceLagna = Schema.Struct({
   name: LagnaName,
   longitude: Longitude,
   star: Star,
 });
-export interface SourceLagna extends Schema.Schema.Type<typeof SourceLagna> {}
+export type SourceLagna = typeof SourceLagna.Type;
 
 /**
  * The shared sidereal positions. `Chart.generate` fills `provenance`; Placements built by
@@ -188,7 +188,7 @@ export const Placements = Schema.Struct({
   planets: Schema.Array(SourcePlanet),
   provenance: Schema.optionalKey(PlacementsProvenance),
 });
-export interface Placements extends Schema.Schema.Type<typeof Placements> {}
+export type Placements = typeof Placements.Type;
 
 export {
   DivisionalChartProvenance,
@@ -222,7 +222,7 @@ export const PlanetSignification = Schema.Struct({
   level3: Schema.Array(Houses),
   level4: Schema.Array(Houses),
 });
-export interface PlanetSignification extends Schema.Schema.Type<typeof PlanetSignification> {}
+export type PlanetSignification = typeof PlanetSignification.Type;
 
 export const HouseSignificators = Schema.Struct({
   house: Houses,
@@ -231,7 +231,7 @@ export const HouseSignificators = Schema.Struct({
   level3: Schema.Array(Planets),
   level4: Schema.Array(Planets),
 });
-export interface HouseSignificators extends Schema.Schema.Type<typeof HouseSignificators> {}
+export type HouseSignificators = typeof HouseSignificators.Type;
 
 export const ChartAngles = Schema.Struct({
   ascendant: CircleAngle,
@@ -243,7 +243,7 @@ export const ChartAngles = Schema.Struct({
   coAscendant2: CircleAngle,
   polarAscendant: CircleAngle,
 });
-export interface ChartAngles extends Schema.Schema.Type<typeof ChartAngles> {}
+export type ChartAngles = typeof ChartAngles.Type;
 
 /** The D1 chart: House system cusps, angles and KP evidence. */
 export const D1Chart = Schema.Struct({
@@ -256,7 +256,7 @@ export const D1Chart = Schema.Struct({
   houseSignificators: Schema.Record(Houses, HouseSignificators),
   rulingPlanets: Schema.Tuple([Planets, Planets, Planets, Planets, Planets]),
 });
-export interface D1Chart extends Schema.Schema.Type<typeof D1Chart> {}
+export type D1Chart = typeof D1Chart.Type;
 
 /** A divisional chart: whole-sign houses from the mapped Lagna, without KP evidence. */
 export const DivisionalChart = Schema.Struct({
@@ -265,7 +265,7 @@ export const DivisionalChart = Schema.Struct({
   division: DivisionalDivision,
   houses: DivisionalHouses,
 });
-export interface DivisionalChart extends Schema.Schema.Type<typeof DivisionalChart> {}
+export type DivisionalChart = typeof DivisionalChart.Type;
 
 export const Chart = Schema.Union([D1Chart, DivisionalChart]);
 export type Chart = D1Chart | DivisionalChart;
@@ -277,12 +277,12 @@ export const ChartCalculation = Schema.Struct({
   charts: CalculationCharts,
   astroParams: AstroParamsOptions,
 });
-export interface ChartCalculation extends Schema.Schema.Type<typeof ChartCalculation> {}
+export type ChartCalculation = typeof ChartCalculation.Type;
 
 export const Moment = Schema.Struct({
   date: Schema.DateTimeUtc,
 });
-export interface Moment extends Schema.Schema.Type<typeof Moment> {}
+export type Moment = typeof Moment.Type;
 
 /**
  * A moment at a place. `LocatedMoment.make` validates immediately and throws on an
@@ -294,7 +294,7 @@ export const LocatedMoment = Schema.Struct({
   latitude: Schema.Finite.check(Schema.isBetween({ minimum: -90, maximum: 90 })),
   longitude: Schema.Finite.check(Schema.isBetween({ minimum: -180, maximum: 180 })),
 });
-export interface LocatedMoment extends Schema.Schema.Type<typeof LocatedMoment> {}
+export type LocatedMoment = typeof LocatedMoment.Type;
 
 /**
  * A `LocatedMoment` plus the optional birth `sex`. `sex` is only copied onto the
@@ -304,4 +304,4 @@ export const ChartParams = Schema.Struct({
   ...LocatedMoment.fields,
   sex: D1Chart.fields.sex,
 });
-export interface ChartParams extends Schema.Schema.Type<typeof ChartParams> {}
+export type ChartParams = typeof ChartParams.Type;

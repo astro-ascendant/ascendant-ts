@@ -13,7 +13,7 @@ export const Result = Schema.Struct({
   lordSign: Rashis,
   sign: Rashis,
 });
-export interface Result extends Schema.Schema.Type<typeof Result> {}
+export type Result = typeof Result.Type;
 
 export class ArudhaPadaEvidenceError extends Schema.TaggedError<
   ArudhaPadaEvidenceError,

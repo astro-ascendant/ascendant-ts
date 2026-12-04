@@ -8,10 +8,10 @@
  *
  * For every sampled chart, each planet occupies the roles for its position
  * in descending exact degree order, sharing every occupied role with its
- * ties. Reordering the input placements preserves the result. The existing
- * Jaimini tests specify descending order and shared roles. The model counts
+ * ties. Reordering the input placements preserves the result. The Jaimini
+ * methodology specifies exact-degree ranking and shared roles. The model counts
  * planets strictly above and at each degree, so it can assign rank ranges
- * without sorting the input by degree or reproducing production's tie loop.
+ * without sorting the input by degree or reproducing production's tie groups.
  * Degrees come from integer tenths of a degree, including ties across Signs.
  * The same entry point reports its method and identifies a missing or repeated
  * classical planet by name and count.
@@ -20,9 +20,9 @@ import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import { Cause, Effect, Exit } from "effect";
 import * as fc from "fast-check";
 
-import { Placements } from "../src/chart/index.js";
-import { calculate } from "../src/jaimini/chara-karakas/index.js";
-import { fixtures } from "./support/fixtures.js";
+import { Placements } from "../../src/chart/index.js";
+import { calculate } from "../../src/jaimini/chara-karakas/index.js";
+import { fixtures } from "../support/fixtures.js";
 
 const planets = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"] as const;
 const roles = [
@@ -81,7 +81,7 @@ oracleProperty({
     statement:
       "Every occupied rank is assigned to all planets tied at that degree in canonical planet order, regardless of placement order, and the result identifies the ranking method.",
     authority:
-      "tests/jaimini.test.ts (descending exact degree and shared roles); src/jaimini/chara-karakas/helper.ts (classical planet order).",
+      "src/provenance.ts (jaiminiCharaKarakas exact-degree ranking and shared roles); src/chart/internal/constants.ts (classical planet order).",
     limits: "Complete evidence with degrees on a tenth-degree grid.",
   },
   histories: {
@@ -158,7 +158,7 @@ oracleProperty({
     statement:
       "For every sampled chart with one missing or repeated classical planet, calculation reports that planet and its actual count instead of assigning roles.",
     authority:
-      "tests/jaimini.test.ts (missing Chara Karaka evidence) and CharaKarakasEvidenceError in src/jaimini/chara-karakas/model.ts.",
+      "src/provenance.ts (jaiminiCharaKarakas requires all seven planets); src/jaimini/chara-karakas/model.ts (CharaKarakasEvidenceError).",
     limits: "One invalid planet per chart.",
   },
   histories: {

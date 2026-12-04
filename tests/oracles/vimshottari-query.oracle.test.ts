@@ -19,8 +19,8 @@ import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import { Cause, Clock, DateTime, Effect, Exit } from "effect";
 import * as fc from "fast-check";
 
-import { at } from "../src/dasha/index.js";
-import { vimshottariDasha } from "../src/provenance.js";
+import { at } from "../../src/dasha/index.js";
+import { vimshottariDasha } from "../../src/provenance.js";
 
 const minute = 60_000;
 const cycle = [

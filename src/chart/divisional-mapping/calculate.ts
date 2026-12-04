@@ -7,7 +7,6 @@ import { DivisionalMappingError } from "./error.js";
 import { sourcePositionOf, subdivisionOf, targetSignOf } from "./helper.js";
 import type { DivisionalTarget } from "./model.js";
 
-/** Keeps rounding at the top of a half-open target sign inside that sign. */
 function longitudeInsideTargetSign(signIndex: number, degree: number): Longitude {
   const end = (signIndex + 1) * 30;
   // Each sign end is a positive multiple of 30, so none is a power of two.

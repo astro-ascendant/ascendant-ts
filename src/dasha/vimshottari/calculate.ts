@@ -49,10 +49,6 @@ function balanceOf(moon: SourcePlanet) {
   );
 }
 
-/**
- * The nine child weights in cycle order from the period's own lord.
- * Keep the cycle years integral for proportional rounding.
- */
 function childWeightsOf(lord: StarLord) {
   return rotateLeft(STAR_LORD_CYCLE, STAR_LORD_CYCLE.indexOf(lord)).map((child) => ({
     label: child,

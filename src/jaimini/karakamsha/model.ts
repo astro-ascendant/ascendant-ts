@@ -10,13 +10,13 @@ export const Placement = Schema.Struct({
   planet: ClassicalPlanets,
   sign: Rashis,
 });
-export interface Placement extends Schema.Schema.Type<typeof Placement> {}
+export type Placement = typeof Placement.Type;
 
 export const Result = Schema.Struct({
   provenance: JaiminiKarakamshaProvenance,
   placements: Schema.NonEmptyArray(Placement),
 });
-export interface Result extends Schema.Schema.Type<typeof Result> {}
+export type Result = typeof Result.Type;
 
 export class KarakamshaEvidenceError extends Schema.TaggedError<
   KarakamshaEvidenceError,

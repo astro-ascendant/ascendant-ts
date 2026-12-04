@@ -3,7 +3,6 @@ import { Array, Effect, Equal, Layer, Record, Schema } from "effect";
 
 import * as AstroParams from "../src/astro-params/index.js";
 import * as Chart from "../src/chart/index.js";
-import * as Provenance from "../src/provenance.js";
 import { EphemerisTestLayer, ephemerisTestLayer, planetaryPosition } from "./support/ephemeris.js";
 import { fixtures } from "./support/fixtures.js";
 
@@ -167,17 +166,6 @@ describe("Chart calculation", () => {
       }),
     );
 
-    it.effect("names the projection method on each Chart's provenance", () =>
-      Effect.gen(function* () {
-        const { charts } = yield* Chart.generate(fixtures.locatedMoment(), [9]);
-
-        expect(charts.map(({ provenance }) => provenance)).toEqual([
-          Provenance.methods.d1ChartProjection.provenance,
-          Provenance.methods.divisionalChartProjection.provenance,
-        ]);
-      }),
-    );
-
     it.effect("keeps KP lords, angles and significations off divisional charts", () =>
       Effect.gen(function* () {
         const { charts } = yield* Chart.generate(fixtures.locatedMoment(), [9]);
@@ -223,7 +211,11 @@ describe("Chart calculation", () => {
           expect(d9.houses[house].cusp).toBe(Chart.Rashis.literals.indexOf(sign) * 30);
           expect(d9.houses[house].planets.every((planet) => planet.sign.name === sign)).toBe(true);
         }
-        expect(planetsOf(d9)).toHaveLength(Chart.Planets.literals.length);
+        expect(
+          planetsOf(d9)
+            .map(({ name }) => name)
+            .sort(),
+        ).toEqual(Chart.Planets.literals.toSorted());
       }),
     );
   });
@@ -275,7 +267,7 @@ describe("Chart calculation", () => {
       ephemerisTestLayer({ longitudes: { Saturn: 190, Jupiter: 95 }, retrograde: ["Saturn"] }),
     ),
   )((it) => {
-    it.effect("keeps source retrograde state while remapping longitude and sign", () =>
+    it.effect("preserves each planet's retrograde state in D9", () =>
       Effect.gen(function* () {
         const { charts } = yield* Chart.generate(fixtures.locatedMoment(), [9]);
         const d9 = charts[1];

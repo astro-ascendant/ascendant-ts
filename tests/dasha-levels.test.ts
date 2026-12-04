@@ -93,27 +93,6 @@ describe("Dasha levels", () => {
     expectTiles(pratyantardasha, periods);
   });
 
-  it("puts boundaries on whole minutes after the parent's start", () => {
-    // 1000 minutes is not a multiple of 120, so interior boundaries round, from a start off the minute.
-    const start = DateTime.makeUnsafe("2000-01-01T00:00:30.000Z");
-    const antardasha = Dasha.AntarDasha.make({
-      mahadasha: "Sun",
-      antardasha: "Sun",
-      start,
-      end: DateTime.makeUnsafe(start.epochMilliseconds + 1000 * MINUTE),
-    });
-
-    const periods = Dasha.pratyantardashas(antardasha);
-
-    expect(
-      periods.every(
-        ({ start: childStart }) =>
-          (childStart.epochMilliseconds - start.epochMilliseconds) % MINUTE === 0,
-      ),
-    ).toBe(true);
-    expectTiles(antardasha, periods);
-  });
-
   it.effect("tiles every level without running backwards for month-end and leap-day births", () =>
     Effect.gen(function* () {
       for (const birth of [

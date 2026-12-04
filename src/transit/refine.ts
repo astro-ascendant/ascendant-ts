@@ -7,7 +7,7 @@
  * - `Settled`: two probes in a row fell within half the precision of each other.
  * - `IterationCapped`: the probe budget ran out; the end nearer zero wins.
  *
- * Each probe has an explicit step mode: a `Newton` step when the derivative at the
+ * Probe selection uses a `Newton` step when the derivative at the
  * anchor is known and non-zero, a `Secant` step otherwise, and `Bisection` whenever
  * that step leaves the bracket or the bracket has not halved over the last two probes.
  *
@@ -35,17 +35,8 @@ export interface RefineEnds {
   readonly highValue: number;
 }
 
-export type StepMode = "Newton" | "Secant" | "Bisection";
-
-/** Where to sample next, and how that day was chosen. */
-export interface Probe {
-  readonly mode: StepMode;
-  readonly day: number;
-}
-
 /** A probe after sampling: the sample taken at its day and the value there. */
 export interface Observation {
-  readonly probe: Probe;
   readonly sample: LongitudeSample;
   readonly value: number;
 }
@@ -75,9 +66,6 @@ export type RefineState = Data.TaggedEnum<{
 export const RefineState = Data.taggedEnum<RefineState>();
 
 type Bracketing = Data.TaggedEnum.Value<RefineState, "Bracketing">;
-
-/** A final state's tag: why refinement stopped. */
-export type RefineStop = Exclude<RefineState["_tag"], "Bracketing">;
 
 function widthOf(state: Bracketing): number {
   return state.upper.julianDay - state.lower.julianDay;
@@ -126,24 +114,22 @@ export const startRefine = Function.dual<
  * second probe).
  */
 export const nextProbe = Function.dual<
-  (slopeOf: ((sample: LongitudeSample) => number) | undefined) => (state: Bracketing) => Probe,
-  (state: Bracketing, slopeOf: ((sample: LongitudeSample) => number) | undefined) => Probe
->(2, (state: Bracketing, slopeOf: ((sample: LongitudeSample) => number) | undefined): Probe => {
+  (slopeOf: ((sample: LongitudeSample) => number) | undefined) => (state: Bracketing) => number,
+  (state: Bracketing, slopeOf: ((sample: LongitudeSample) => number) | undefined) => number
+>(2, (state: Bracketing, slopeOf: ((sample: LongitudeSample) => number) | undefined): number => {
   const { lower, upper, lowValue, upValue } = state;
   const width = widthOf(state);
   const nearLower = Math.abs(lowValue) <= Math.abs(upValue);
   const anchor = nearLower ? lower : upper;
   const anchorValue = nearLower ? lowValue : upValue;
   const slope = slopeOf?.(anchor) ?? 0;
-  const step: Probe =
+  const day =
     slope === 0
-      ? { mode: "Secant", day: lower.julianDay + (width * lowValue) / (lowValue - upValue) }
-      : { mode: "Newton", day: anchor.julianDay - anchorValue / slope };
+      ? lower.julianDay + (width * lowValue) / (lowValue - upValue)
+      : anchor.julianDay - anchorValue / slope;
   const stalled = state.iteration % 2 === 1 && width > state.widthBefore / 2;
-  const inside = step.day > lower.julianDay && step.day < upper.julianDay;
-  return inside && !stalled
-    ? step
-    : { mode: "Bisection", day: (lower.julianDay + upper.julianDay) / 2 };
+  const inside = day > lower.julianDay && day < upper.julianDay;
+  return inside && !stalled ? day : (lower.julianDay + upper.julianDay) / 2;
 });
 
 /** Records a sampled probe: replaces the bracket end on its side of zero, then settles. */
@@ -151,10 +137,10 @@ export const recordProbe = Function.dual<
   (observation: Observation, bounds: RefineBounds) => (state: Bracketing) => RefineState,
   (state: Bracketing, observation: Observation, bounds: RefineBounds) => RefineState
 >(3, (state: Bracketing, observation: Observation, bounds: RefineBounds): RefineState => {
-  const { probe, sample, value } = observation;
+  const { sample, value } = observation;
   if (value === 0) return RefineState.ExactRoot({ sample });
   const settled =
-    Math.abs(probe.day - state.previousDay) * MINUTES_PER_DAY <= bounds.precisionMinutes / 2;
+    Math.abs(sample.julianDay - state.previousDay) * MINUTES_PER_DAY <= bounds.precisionMinutes / 2;
   if (settled) return RefineState.Settled({ sample });
   const sameSideAsLower = Math.sign(value) === Math.sign(state.lowValue);
   return settle(
@@ -163,7 +149,7 @@ export const recordProbe = Function.dual<
       lowValue: sameSideAsLower ? value : state.lowValue,
       upper: sameSideAsLower ? state.upper : sample,
       upValue: sameSideAsLower ? state.upValue : value,
-      previousDay: probe.day,
+      previousDay: sample.julianDay,
       widthBefore: state.iteration % 2 === 1 ? widthOf(state) : state.widthBefore,
       iteration: state.iteration + 1,
     }),

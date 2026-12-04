@@ -41,7 +41,6 @@ export const calculate = Effect.fn("astro-ascendant/jaimini/chara-karakas/calcul
 
   return {
     provenance: jaiminiCharaKarakas.provenance,
-    // Each of the seven classical planets contributes one rank for the seven roles.
     assignments: {
       Atmakaraka: Array.getUnsafe(byRank, 0),
       Amatyakaraka: Array.getUnsafe(byRank, 1),

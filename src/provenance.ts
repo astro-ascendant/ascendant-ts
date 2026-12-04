@@ -5,136 +5,118 @@ export const CalculationProvenance = Schema.Struct({
   method: Schema.String,
   version: Schema.Union([Schema.String, Schema.Int]),
 });
-export interface CalculationProvenance extends Schema.Schema.Type<typeof CalculationProvenance> {}
+export type CalculationProvenance = typeof CalculationProvenance.Type;
 
 export const MethodStep = Schema.Struct({
   id: Schema.String,
   description: Schema.String,
 });
-export interface MethodStep extends Schema.Schema.Type<typeof MethodStep> {}
+export type MethodStep = typeof MethodStep.Type;
 
 export const MethodSpecification = Schema.Struct({
   provenance: CalculationProvenance,
   steps: Schema.NonEmptyArray(MethodStep),
   verification: Schema.NonEmptyArray(Schema.String),
 });
-export interface MethodSpecification extends Schema.Schema.Type<typeof MethodSpecification> {}
+export type MethodSpecification = typeof MethodSpecification.Type;
 
 export const D1ChartProvenance = Schema.Struct({
   school: Schema.Literal("Universal"),
   method: Schema.Literal("house-system-cusps"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface D1ChartProvenance extends Schema.Schema.Type<typeof D1ChartProvenance> {}
+export type D1ChartProvenance = typeof D1ChartProvenance.Type;
 
 export const DivisionalChartProvenance = Schema.Struct({
   school: Schema.Literal("Parashari"),
   method: Schema.Literal("whole-sign-from-mapped-lagna"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface DivisionalChartProvenance extends Schema.Schema.Type<
-  typeof DivisionalChartProvenance
-> {}
+export type DivisionalChartProvenance = typeof DivisionalChartProvenance.Type;
 
 export const JaiminiArgalaProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("structural-positions"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface JaiminiArgalaProvenance extends Schema.Schema.Type<
-  typeof JaiminiArgalaProvenance
-> {}
+export type JaiminiArgalaProvenance = typeof JaiminiArgalaProvenance.Type;
 
 export const JaiminiArudhaPadaProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("plain-projection"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface JaiminiArudhaPadaProvenance extends Schema.Schema.Type<
-  typeof JaiminiArudhaPadaProvenance
-> {}
+export type JaiminiArudhaPadaProvenance = typeof JaiminiArudhaPadaProvenance.Type;
 
 export const JaiminiCharaKarakasProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("exact-degree-shared-roles"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface JaiminiCharaKarakasProvenance extends Schema.Schema.Type<
-  typeof JaiminiCharaKarakasProvenance
-> {}
+export type JaiminiCharaKarakasProvenance = typeof JaiminiCharaKarakasProvenance.Type;
 
 export const JaiminiKarakamshaProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("atmakaraka-d9-sign"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface JaiminiKarakamshaProvenance extends Schema.Schema.Type<
-  typeof JaiminiKarakamshaProvenance
-> {}
+export type JaiminiKarakamshaProvenance = typeof JaiminiKarakamshaProvenance.Type;
 
 export const JaiminiRashiDrishtiProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("movable-fixed-dual"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface JaiminiRashiDrishtiProvenance extends Schema.Schema.Type<
-  typeof JaiminiRashiDrishtiProvenance
-> {}
+export type JaiminiRashiDrishtiProvenance = typeof JaiminiRashiDrishtiProvenance.Type;
 
 export const JaiminiUpapadaProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("twelfth-house-plain-projection"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface JaiminiUpapadaProvenance extends Schema.Schema.Type<
-  typeof JaiminiUpapadaProvenance
-> {}
+export type JaiminiUpapadaProvenance = typeof JaiminiUpapadaProvenance.Type;
 
 export const CharaDashaProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("kn-rao-co-lord-strength"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface CharaDashaProvenance extends Schema.Schema.Type<typeof CharaDashaProvenance> {}
+export type CharaDashaProvenance = typeof CharaDashaProvenance.Type;
 
 export const SthiraDashaProvenance = Schema.Struct({
   school: Schema.Literal("Jaimini"),
   method: Schema.Literal("bv-raman-koch-brahma-strength"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface SthiraDashaProvenance extends Schema.Schema.Type<typeof SthiraDashaProvenance> {}
+export type SthiraDashaProvenance = typeof SthiraDashaProvenance.Type;
 
 export const TransitSearchProvenance = Schema.Struct({
   school: Schema.Literal("Parashari"),
   method: Schema.Literal("transit-sample-bisect"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface TransitSearchProvenance extends Schema.Schema.Type<
-  typeof TransitSearchProvenance
-> {}
+export type TransitSearchProvenance = typeof TransitSearchProvenance.Type;
 
 export const PlacementsProvenance = Schema.Struct({
   school: Schema.Literal("Parashari"),
   method: Schema.Literal("sidereal-ephemeris-placements"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface PlacementsProvenance extends Schema.Schema.Type<typeof PlacementsProvenance> {}
+export type PlacementsProvenance = typeof PlacementsProvenance.Type;
 
 export const VimshottariDashaProvenance = Schema.Struct({
   school: Schema.Literal("Parashari"),
   method: Schema.Literal("moon-nakshatra-balance"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface VimshottariDashaProvenance extends Schema.Schema.Type<
-  typeof VimshottariDashaProvenance
-> {}
+export type VimshottariDashaProvenance = typeof VimshottariDashaProvenance.Type;
 
 export const AshtakavargaProvenance = Schema.Struct({
   school: Schema.Literal("Parashari"),
   method: Schema.Literal("bphs-bav-trikona-ekadhipatya"),
   version: Schema.Literal("2026-11-01"),
 });
-export interface AshtakavargaProvenance extends Schema.Schema.Type<typeof AshtakavargaProvenance> {}
+export type AshtakavargaProvenance = typeof AshtakavargaProvenance.Type;
 
 export const d1ChartProjection = {
   provenance: { school: "Universal", method: "house-system-cusps", version: "2026-11-01" },

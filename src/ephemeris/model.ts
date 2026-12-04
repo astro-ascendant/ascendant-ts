@@ -35,7 +35,7 @@ export const PlanetaryPosition = Schema.Struct({
   latitudeSpeed: Schema.Finite,
   distanceSpeed: Schema.Finite,
 });
-export interface PlanetaryPosition extends Schema.Schema.Type<typeof PlanetaryPosition> {}
+export type PlanetaryPosition = typeof PlanetaryPosition.Type;
 
 /**
  * House evidence in domain terms: twelve sidereal cusps keyed by house and
@@ -47,4 +47,4 @@ export const HouseData = Schema.Struct({
   cusps: Schema.Record(Houses, Longitude),
   angles: ChartAngles,
 });
-export interface HouseData extends Schema.Schema.Type<typeof HouseData> {}
+export type HouseData = typeof HouseData.Type;

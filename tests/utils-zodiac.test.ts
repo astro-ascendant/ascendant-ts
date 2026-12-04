@@ -124,10 +124,16 @@ describe("Zodiac", () => {
   });
 
   it("walks the full wheel from any start in either direction", () => {
-    expect(Zodiac.sequenceFrom(0, 1)).toEqual([...SIGNS]);
-    expect(Zodiac.sequenceFrom(0, -1)[1]).toBe("Pisces");
-    expect(Zodiac.sequenceFrom(0, 1)).toHaveLength(12);
-    expect(Zodiac.sequenceFrom(5, 1)[0]).toBe("Virgo");
+    for (const [start] of SIGNS.entries()) {
+      expect(Zodiac.sequenceFrom(start, 1)).toEqual([
+        ...SIGNS.slice(start),
+        ...SIGNS.slice(0, start),
+      ]);
+      expect(Zodiac.sequenceFrom(start, -1)).toEqual([
+        ...SIGNS.slice(0, start + 1).reverse(),
+        ...SIGNS.slice(start + 1).reverse(),
+      ]);
+    }
   });
 
   it("rejects out-of-range wheel positions", () => {

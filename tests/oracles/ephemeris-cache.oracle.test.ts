@@ -21,14 +21,20 @@ import { Cause, Clock, Context, DateTime, Effect, Exit, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import * as fc from "fast-check";
 
+import { Houses } from "../../src/chart/index.js";
 import {
   Ephemeris,
   EphemerisError,
   JulianDay,
   withPositionCache,
   type PositionCacheOptions,
-} from "../src/ephemeris/index.js";
-import { ephemerisTestLayer, planetaryPosition } from "./support/ephemeris.js";
+} from "../../src/ephemeris/index.js";
+import {
+  ephemerisTestLayer,
+  houseData,
+  planetaryPosition,
+  WHOLE_SIGN_CUSPS,
+} from "../support/ephemeris.js";
 
 const law = "Ephemeris position cache values and retries";
 const backendFailure = {
@@ -79,7 +85,7 @@ oracleProperty({
     statement:
       "Every sampled sequential request reuses its own key's successful position, and a failure is retried on the next request for that key.",
     authority:
-      "src/ephemeris/cached.ts (withPositionCache documentation); tests/ephemeris-cache.test.ts (key separation and failure retry).",
+      "src/ephemeris/cached.ts (withPositionCache documents key separation and failure retry).",
     limits: "Valid keys and sequential requests within the configured cache lifetime and capacity.",
   },
   histories: {
@@ -303,7 +309,7 @@ oracleProperty({
     statement:
       "Invalid position keys fail before any backend request. Untyped provider failures are wrapped and can be retried. Repeated dates and houses are delegated each time.",
     authority:
-      "tests/ephemeris-cache.test.ts (invalid keys and uncached delegation); src/ephemeris/cached.ts (withPositionCache documentation).",
+      "tests/ephemeris-cache.test.ts (invalid keys); src/ephemeris/cached.ts (withPositionCache documents uncached delegation).",
     limits:
       "One malformed key component at a time, a provider returning an untyped failure, and repeated identical date and house calls.",
   },
@@ -316,32 +322,39 @@ oracleProperty({
       "invalid position": [invalid, invalid, invalid],
       "provider failure": [invalid, invalid],
       date: [1, 2],
-      houses: ["WholeSign", "WholeSign"],
+      houses: [
+        { houseSystem: "WholeSign", cusps: Array.from({ length: 12 }, (_, index) => 30 * index) },
+        {
+          houseSystem: "WholeSign",
+          cusps: Array.from({ length: 12 }, (_, index) => 30 * ((index + 1) % 12)),
+        },
+      ],
     }[kind];
     return { values, calls: kind === "invalid position" ? 0 : 2 };
   },
   driver(kind, observe) {
     let calls = 0;
-    const backend = Layer.effect(
+    const backend = Layer.succeed(
       Ephemeris,
-      Effect.map(Ephemeris, (service) =>
-        Ephemeris.of({
-          calculatePosition: () =>
-            Effect.suspend(() => {
-              calls++;
-              return kind === "provider failure"
-                ? Effect.fail("provider returned an untyped error" as never)
-                : Effect.succeed(planetaryPosition(calls, 1));
-            }),
-          dateToJulianDay: () => Effect.sync(() => JulianDay.make(++calls)),
-          calculateHouses: (...args) =>
-            Effect.suspend(() => {
-              calls++;
-              return service.calculateHouses(...args);
-            }),
-        }),
-      ),
-    ).pipe(Layer.provide(ephemerisTestLayer()));
+      Ephemeris.of({
+        calculatePosition: () =>
+          Effect.suspend(() => {
+            calls++;
+            return kind === "provider failure"
+              ? Effect.fail("provider returned an untyped error" as never)
+              : Effect.succeed(planetaryPosition(calls, 1));
+          }),
+        dateToJulianDay: () => Effect.sync(() => JulianDay.make(++calls)),
+        calculateHouses: (_day, _latitude, _longitude, houseSystem) =>
+          Effect.sync(() => {
+            const rotation = 30 * calls++;
+            return houseData(
+              WHOLE_SIGN_CUSPS.map((cusp) => (cusp + rotation) % 360),
+              houseSystem,
+            );
+          }),
+      }),
+    );
     const day = JulianDay.make(2_460_000);
     return Effect.runPromiseExit(
       withCache(backend, undefined, (service) =>
@@ -353,10 +366,10 @@ oracleProperty({
               );
             case "houses":
               return yield* Effect.forEach([0, 0], () =>
-                Effect.map(
-                  service.calculateHouses(day, 0, 0, "WholeSign", "Lahiri"),
-                  (houses) => houses.houseSystem,
-                ),
+                Effect.map(service.calculateHouses(day, 0, 0, "WholeSign", "Lahiri"), (houses) => ({
+                  houseSystem: houses.houseSystem,
+                  cusps: Houses.literals.map((house) => houses.cusps[house]),
+                })),
               );
             case "invalid position":
             case "provider failure": {
@@ -410,7 +423,14 @@ oracleProperty({
       name: "a rejected key reaches the backend",
       law: adapterLaw,
       history: { enumerated: "invalid position" },
-      corrupt: () => [{ checkpoint: "backend", value: { values: [], calls: 1 } }],
+      corrupt: (trace) =>
+        trace.map((observation) => ({
+          ...observation,
+          value:
+            observation.value !== null && typeof observation.value === "object"
+              ? { ...observation.value, calls: 1 }
+              : observation.value,
+        })),
     },
   ],
 });

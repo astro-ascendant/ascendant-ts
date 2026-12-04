@@ -17,8 +17,6 @@ export const at = Effect.fn("astro-ascendant/dasha/vimshottari/at")(function* (
   const instant = when ?? (yield* DateTime.now);
   const active = activeAt(timeline, instant);
   if (active === null) return null;
-  // Both subdivisions tile the containing parent, so its active instant
-  // belongs to a child even when rounding gives some children zero duration.
   const pratyantardasha = Option.getOrThrow(
     Array.findFirst(pratyantardashas(active.antardasha), (period) => contains(period, instant)),
   );

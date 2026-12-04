@@ -41,9 +41,9 @@ function bracketing(state: RefineState) {
 
 function probeOnce(state: RefineState, slopeOf?: (at: LongitudeSample) => number, bounds = BOUNDS) {
   const current = bracketing(state);
-  const probe = nextProbe(current, slopeOf);
-  const at = sample(probe.day);
-  return { probe, next: recordProbe(current, { probe, sample: at, value: valueOf(at) }, bounds) };
+  const day = nextProbe(current, slopeOf);
+  const at = sample(day);
+  return { day, next: recordProbe(current, { sample: at, value: valueOf(at) }, bounds) };
 }
 
 describe("Transit refinement", () => {
@@ -60,46 +60,36 @@ describe("Transit refinement", () => {
     expect(RefineState.$is("Narrowed")(state) && state.sample.julianDay).toBe(3.3 - 0.2 / 1440);
   });
 
-  it("takes a secant step when there is no derivative", () => {
-    const { probe } = probeOnce(start(0, 10));
-    expect(probe.mode).toBe("Secant");
-    expect(probe.day).toBeCloseTo(3.3, 9);
-  });
-
-  it("takes a Newton step from the end nearer zero when the slope is known", () => {
-    const { probe } = probeOnce(start(0, 10), () => 2);
-    expect(probe.mode).toBe("Newton");
-    // Anchored at day 0 (|-3.3| < |6.7|): 0 - (-3.3) / 2.
-    expect(probe.day).toBeCloseTo(1.65, 9);
+  it("finds a linear crossing in one probe without a supplied slope", () => {
+    expect(probeOnce(start(0, 10)).day).toBeCloseTo(3.3, 9);
   });
 
   it("bisects when the Newton step leaves the bracket", () => {
-    const { probe } = probeOnce(start(0, 10), () => 0.1);
-    expect(probe.mode).toBe("Bisection");
-    expect(probe.day).toBe(5);
+    expect(probeOnce(start(0, 10), () => 0.1).day).toBe(5);
   });
 
   it("bisects on the second probe when the bracket has not halved", () => {
     // A slope far too steep creeps from the lower end: the bracket barely shrinks.
     const first = probeOnce(start(0, 10), () => 100);
-    expect(first.probe.mode).toBe("Newton");
-    const second = probeOnce(first.next, () => 100);
-    expect(second.probe.mode).toBe("Bisection");
+    const stalled = bracketing(first.next);
+    const second = bracketing(probeOnce(stalled, () => 100).next);
+    expect(second.upper.julianDay - second.lower.julianDay).toBeCloseTo(
+      (stalled.upper.julianDay - stalled.lower.julianDay) / 2,
+      9,
+    );
   });
 
   it("stops as settled when two probes land within half the precision", () => {
     const first = probeOnce(start(0, 10), () => 2);
     const current = bracketing(first.next);
-    const probe = { mode: "Secant" as const, day: first.probe.day + 0.1 / 1440 };
-    const at = sample(probe.day);
-    const state = recordProbe(current, { probe, sample: at, value: valueOf(at) }, BOUNDS);
+    const at = sample(first.day + 0.1 / 1440);
+    const state = recordProbe(current, { sample: at, value: valueOf(at) }, BOUNDS);
     expect(state._tag).toBe("Settled");
   });
 
   it("stops as an exact root when a probe lands on zero", () => {
     const current = bracketing(start(0, 10));
-    const probe = { mode: "Bisection" as const, day: 3.3 };
-    const state = recordProbe(current, { probe, sample: sample(3.3), value: 0 }, BOUNDS);
+    const state = recordProbe(current, { sample: sample(3.3), value: 0 }, BOUNDS);
     expect(state._tag).toBe("ExactRoot");
   });
 
@@ -111,7 +101,7 @@ describe("Transit refinement", () => {
 
   it("converges to the root through the machine", () => {
     let state = start(0, 10);
-    while (RefineState.$is("Bracketing")(state)) state = probeOnce(state).next;
+    while (RefineState.$is("Bracketing")(state)) state = probeOnce(state, () => 2).next;
     expect(state._tag).not.toBe("IterationCapped");
     expect(Math.abs(state.sample.julianDay - 3.3) * 1440).toBeLessThanOrEqual(1);
   });

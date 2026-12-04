@@ -102,26 +102,24 @@ export const subdivide = Function.dual<
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
-/**
- * Subdivides a parent's actual span using integer year weights. Rounds each
- * boundary to the nearest minute from the parent's start, with ties rounding
- * up, and ends the last child at the parent's end. Calendar stepping can run
- * backward below a month when a month-end date clamps to a shorter month.
- */
 export const subdivideProportionally = Function.dual<
   <Label>(
-    shares: ReadonlyArray<Share<Label>>,
+    wholeYearWeights: ReadonlyArray<Share<Label>>,
   ) => (parent: DashaPeriod) => ReadonlyArray<Placed<Label>>,
-  <Label>(parent: DashaPeriod, shares: ReadonlyArray<Share<Label>>) => ReadonlyArray<Placed<Label>>
+  <Label>(
+    parent: DashaPeriod,
+    wholeYearWeights: ReadonlyArray<Share<Label>>,
+  ) => ReadonlyArray<Placed<Label>>
 >(
   2,
   <Label>(
     parent: DashaPeriod,
-    shares: ReadonlyArray<Share<Label>>,
+    wholeYearWeights: ReadonlyArray<Share<Label>>,
   ): ReadonlyArray<Placed<Label>> => {
     const startMs = parent.start.epochMilliseconds;
     const spanMs = parent.end.epochMilliseconds - startMs;
-    const divisor = shares.reduce((sum, { years }) => sum + years, 0) * MILLISECONDS_PER_MINUTE;
+    const divisor =
+      wholeYearWeights.reduce((sum, { years }) => sum + years, 0) * MILLISECONDS_PER_MINUTE;
     // Split off whole multiples before weighting to keep the remainder's
     // product exact even when the full span in milliseconds is large.
     const whole = Math.trunc(spanMs / divisor);
@@ -129,11 +127,11 @@ export const subdivideProportionally = Function.dual<
     const periods: Array<Placed<Label>> = [];
     let cursor = parent.start;
     let elapsed = 0;
-    for (const [index, { label, years }] of shares.entries()) {
+    for (const [index, { label, years }] of wholeYearWeights.entries()) {
       elapsed += years;
       const offsetMinutes = whole * elapsed + Math.round((remainderMs * elapsed) / divisor);
       const end =
-        index === shares.length - 1
+        index === wholeYearWeights.length - 1
           ? parent.end
           : DateTime.makeUnsafe(startMs + offsetMinutes * MILLISECONDS_PER_MINUTE);
       periods.push({ label, start: cursor, end });

@@ -20,11 +20,11 @@ import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
 import { Cause, DateTime, Effect, Exit, Layer } from "effect";
 import * as fc from "fast-check";
 
-import { Longitude } from "../src/chart/index.js";
-import { findTransits, type TransitRequest } from "../src/transit/index.js";
-import { ephemerisTestLayer, planetaryPosition } from "./support/ephemeris.js";
-import { fixtures } from "./support/fixtures.js";
-import { transitFixtures } from "./support/transit.js";
+import { Longitude } from "../../src/chart/index.js";
+import { findTransits, type TransitRequest } from "../../src/transit/index.js";
+import { ephemerisTestLayer, planetaryPosition } from "../support/ephemeris.js";
+import { fixtures } from "../support/fixtures.js";
+import { transitFixtures } from "../support/transit.js";
 
 const { JD0, astroLayer, expectedMoment } = transitFixtures;
 const directions = ["forward", "backward"] as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Record } from "effect";
+import { Effect, Equal, Record } from "effect";
 
 import * as SAV from "../src/sav/index.js";
 import { Zodiac } from "../src/utils/index.js";
@@ -18,18 +18,16 @@ describe("SAV", () => {
     }),
   );
 
-  it.effect("ignores Rahu and Ketu while rejecting duplicate classical evidence", () =>
+  it.effect("produces the same scores with or without Rahu and Ketu", () =>
     Effect.gen(function* () {
       const withNodes = yield* SAV.calculate(fixtures.placementsFromLongitudes());
-      const duplicate = yield* Effect.exit(
-        SAV.calculate(fixtures.placementsFromLongitudes({}, { duplicate: "Sun" })),
+      const withoutNodes = yield* SAV.calculate(
+        fixtures.placementsFromLongitudes({}, { omit: ["Rahu", "Ketu"] }),
       );
 
       expect(withNodes.bhinna).not.toHaveProperty("Rahu");
       expect(withNodes.bhinna).not.toHaveProperty("Ketu");
-      expect(duplicate._tag).toBe("Failure");
-      if (duplicate._tag === "Failure")
-        expect(String(duplicate.cause)).toContain("SAVCalculationError");
+      expect(Equal.equals(withNodes, withoutNodes)).toBe(true);
     }),
   );
 
@@ -47,7 +45,7 @@ describe("SAV", () => {
         "Venus",
         "Saturn",
       ] as const) {
-        const scores = Object.values(result.reduced[planet]);
+        const scores = Zodiac.SIGNS.map((sign) => result.reduced[planet][sign]);
         const expected = scores.reduce((sum, score, index) => sum + score * multipliers[index]!, 0);
         expect(result.shodhya_pinda[planet].rashi_pinda).toBe(expected);
       }

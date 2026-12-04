@@ -9,7 +9,7 @@
  *
  * The representable longitude just below either example still belongs to the
  * previous subdivision. Tests use the half-open intervals documented in
- * the mapping helper and exercised by `tests/divisional-mapping.test.ts`.
+ * the mapping helper.
  *
  * For every sampled D2 boundary and its neighbors, the two Horas alternate
  * Leo/Cancer in odd signs and Cancer/Leo in even signs. For every sampled D9
@@ -35,8 +35,8 @@ import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
 import type { Calibration } from "@tanstack/oracles";
 import { Cause, Effect, Exit } from "effect";
 
-import { getDivisionalTarget } from "../src/chart/divisional-mapping/index.js";
-import { Division as SupportedDivision } from "../src/chart/index.js";
+import { getDivisionalTarget } from "../../src/chart/divisional-mapping/index.js";
+import { Division as SupportedDivision } from "../../src/chart/index.js";
 
 type Division = 2 | 9;
 type Side = (typeof sides)[number];
@@ -60,7 +60,6 @@ function adjacent(value: number, direction: -1 | 1): number {
 function samples({ division, side }: History) {
   return Array.from({ length: division * 12 }, (_, edge) => {
     const boundary = (edge * 30) / division;
-    // Approach the Aries boundary from the end of Pisces.
     const lowerAnchor = edge === 0 ? 360 : boundary;
     const inputs = {
       "near below": lowerAnchor - nearOffset,
@@ -78,8 +77,6 @@ function model(history: History) {
   const below = side.endsWith("below");
   return samples(history).map(({ edge, input, boundary, lowerAnchor }) => {
     const band = (edge + 12 * division - Number(below)) % (12 * division);
-    // The four Hora positions repeat every two source signs. Navamshas repeat
-    // the twelve target signs continuously around the source wheel.
     const signIndex = division === 2 ? horaSigns[band % 4]! : band % 12;
     const degree = below
       ? Math.min(lastDegree, 30 - (lowerAnchor - input) * division)
@@ -208,7 +205,7 @@ oracleProperty({
     statement:
       "For every sampled D9 boundary and neighbor, the target lies at its scaled degree in the Navamsha selected by the half-open subdivisions in zodiac order from Aries.",
     authority:
-      "tests/divisional-mapping.test.ts (Navamsha half-open intervals); src/chart/divisional-mapping/helper.ts (Navamsha starting signs); src/chart/model.ts (Degree and Longitude.inSign).",
+      "src/chart/divisional-mapping/helper.ts (half-open subdivisions and Navamsha starting signs); src/chart/model.ts (Degree and Longitude.inSign).",
     limits,
   },
   ...boundaryOracle(9),
@@ -235,6 +232,7 @@ const sampleInputs = [
   35,
   40,
   42,
+  42.5,
   48,
   50,
   55,
@@ -257,7 +255,7 @@ oracleProperty({
     statement:
       "For every sampled finite longitude and supported division, mapping yields valid sign coordinates and preserves the normalized input in D1. A non-finite input yields a DivisionalMappingError with its cause.",
     authority:
-      "src/chart/divisional-mapping/README.md (maps a longitude to its position); tests/divisional-mapping.test.ts (D1 identity, typed non-finite failure, and degree range).",
+      "src/chart/divisional-mapping/README.md (maps a longitude to its position); src/chart/model.ts (Degree and Longitude ranges); getDivisionalTarget (D1 source position and DivisionalMappingError).",
     limits:
       "Representative inputs for each supported division. Only D1 is checked here for the exact sign.",
   },

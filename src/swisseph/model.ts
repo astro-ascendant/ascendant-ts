@@ -99,9 +99,7 @@ export const NativePlanetaryPosition = Schema.Struct({
   distanceSpeed: Schema.Finite,
   flags: Schema.Finite,
 });
-export interface NativePlanetaryPosition extends Schema.Schema.Type<
-  typeof NativePlanetaryPosition
-> {}
+export type NativePlanetaryPosition = typeof NativePlanetaryPosition.Type;
 
 /** Native house payload; `cusps` has thirteen slots and slot 0 is unused. */
 export const NativeHouseData = Schema.Struct({
@@ -115,4 +113,4 @@ export const NativeHouseData = Schema.Struct({
   coAscendant2: Schema.Finite,
   polarAscendant: Schema.Finite,
 });
-export interface NativeHouseData extends Schema.Schema.Type<typeof NativeHouseData> {}
+export type NativeHouseData = typeof NativeHouseData.Type;

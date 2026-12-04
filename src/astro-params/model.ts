@@ -74,4 +74,4 @@ export const Options = Schema.Struct({
   ayanamsa: Ayanamsa,
   houseSystem: HouseSystem,
 });
-export interface Options extends Schema.Schema.Type<typeof Options> {}
+export type Options = typeof Options.Type;

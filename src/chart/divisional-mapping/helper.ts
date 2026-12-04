@@ -20,17 +20,16 @@ export function sourcePositionOf(longitude: Longitude): SourcePosition {
 /** The largest double below 30, the top of a Degree. */
 const LARGEST_DEGREE = 30 - 2 ** -48;
 
-/** Classifies D2 and D9 against boundaries rounded once in absolute longitude. */
 function horaOrNavamshaSubdivision(source: SourcePosition, division: 2 | 9): Subdivision {
   const signStart = source.signIndex * division;
   const nearestPart = Math.round((source.degree * division) / 30);
-  const boundary = ((signStart + nearestPart) * 30) / division;
-  const partIndex = nearestPart - Number(source.longitude < boundary);
-  const start = ((signStart + partIndex) * 30) / division;
+  const nearestBoundaryLongitude = ((signStart + nearestPart) * 30) / division;
+  const partIndex = nearestPart - Number(source.longitude < nearestBoundaryLongitude);
+  const partStartLongitude = ((signStart + partIndex) * 30) / division;
 
   return {
     partIndex,
-    degree: Math.min((source.longitude - start) * division, LARGEST_DEGREE),
+    degree: Math.min((source.longitude - partStartLongitude) * division, LARGEST_DEGREE),
   };
 }
 

@@ -69,25 +69,6 @@ describe("Transit search over linear motion", () => {
       }),
     );
 
-    it.effect("hits an exact target longitude", () =>
-      Effect.gen(function* () {
-        const [event] = yield* Transit.findTransits({
-          planet: "Jupiter",
-          from: locatedMoment(),
-          count: 1,
-          direction: "forward",
-          kinds: ["longitude-hit"],
-          targetLongitude: Chart.Longitude.make(100),
-        });
-
-        expect(event?.kind).toBe("longitude-hit");
-        expect(Number(event?.longitude)).toBeCloseTo(100, 2);
-        if (event !== undefined) {
-          expect(minutesBetween(event.moment, expectedMoment((100 - 68.4) / 0.14))).toBeLessThan(2);
-        }
-      }),
-    );
-
     it.effect("does not report the point opposite a target longitude", () =>
       Effect.gen(function* () {
         const events = yield* Transit.findTransits({
@@ -101,6 +82,7 @@ describe("Transit search over linear motion", () => {
 
         expect(events).toHaveLength(2);
         for (const event of events) {
+          expect(event.kind).toBe("longitude-hit");
           expect(Number(event.longitude)).toBeCloseTo(100, 2);
         }
         expect(minutesBetween(events[0]!.moment, expectedMoment((100 - 68.4) / 0.14))).toBeLessThan(
@@ -125,24 +107,9 @@ describe("Transit search over linear motion", () => {
 
         expect(events).toHaveLength(2);
         for (const event of events) {
+          expect(event.kind).toBe("cusp-crossing");
           expect(Number(event.longitude)).toBeCloseTo(180, 2);
         }
-      }),
-    );
-
-    it.effect("crosses a natal house cusp", () =>
-      Effect.gen(function* () {
-        const [event] = yield* Transit.findTransits({
-          planet: "Mars",
-          from: locatedMoment(),
-          count: 1,
-          direction: "forward",
-          kinds: ["cusp-crossing"],
-          house: 7,
-        });
-
-        expect(event?.kind).toBe("cusp-crossing");
-        expect(Number(event?.longitude)).toBeCloseTo(180, 2);
       }),
     );
 
@@ -277,23 +244,9 @@ describe("Transit search over linear motion", () => {
 
         expect(events).toHaveLength(2);
         expect(events.every((event) => event.kind === "station")).toBe(true);
+        expect(events.map((event) => event.is_retrograde)).toEqual([true, false]);
         expect(minutesBetween(events[0]!.moment, expectedMoment(FIRST_STATION))).toBeLessThan(3);
         expect(minutesBetween(events[1]!.moment, expectedMoment(SECOND_STATION))).toBeLessThan(3);
-      }),
-    );
-
-    it.effect("reports the motion after a station as its retrograde state", () =>
-      Effect.gen(function* () {
-        const events = yield* Transit.findTransits({
-          planet: "Mars",
-          from: locatedMoment(),
-          count: 2,
-          direction: "forward",
-          kinds: ["station"],
-          maxYears: 1,
-        });
-
-        expect(events.map((event) => event.is_retrograde)).toEqual([true, false]);
       }),
     );
   });

@@ -57,27 +57,31 @@ const denseScan = Effect.fnUntraced(function* (planet: Chart.Planets) {
 describe("Transit search against a dense scan of the Swiss Ephemeris", () => {
   it.layer(layer)((it) => {
     for (const planet of ["Mercury", "Venus", "Mars", "Jupiter", "Sun"] as const) {
-      it.effect(`finds every event a dense scan sees for ${planet}`, () =>
+      it.effect(`matches the dense scan's full event list for ${planet}`, () =>
         Effect.gen(function* () {
           const ephemeris = yield* Ephemeris;
           const reference = yield* denseScan(planet);
 
           for (const kind of ["sign-ingress", "station", "longitude-hit"] as const) {
             const expected = reference[kind];
-            if (expected.length === 0) continue;
-            const events = yield* Transit.findTransits({
-              planet,
-              from: fixtures.locatedMoment(FROM),
-              count: expected.length,
-              direction: "forward",
-              kinds: [kind],
-              maxYears: YEARS,
-              ...(kind === "longitude-hit"
-                ? { targetLongitude: Chart.Longitude.make(TARGET) }
-                : {}),
-            });
+            const failure = yield* Effect.flip(
+              Transit.findTransits({
+                planet,
+                from: fixtures.locatedMoment(FROM),
+                count: expected.length + 1,
+                direction: "forward",
+                kinds: [kind],
+                maxYears: YEARS,
+                ...(kind === "longitude-hit"
+                  ? { targetLongitude: Chart.Longitude.make(TARGET) }
+                  : {}),
+              }),
+            );
+            expect(failure._tag).toBe("TransitSearchExhausted");
+            if (failure._tag !== "TransitSearchExhausted") return yield* Effect.die(failure);
+            expect(failure.found.every((event) => event.kind === kind)).toBe(true);
 
-            const found = yield* Effect.forEach(events, (event) =>
+            const found = yield* Effect.forEach(failure.found, (event) =>
               ephemeris.dateToJulianDay(event.moment),
             );
             expect(found).toHaveLength(expected.length);

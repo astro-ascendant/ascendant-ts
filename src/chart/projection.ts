@@ -10,7 +10,6 @@ import type { DateTime as DateTimeType } from "effect/DateTime";
 import type { HouseData } from "../ephemeris/model.js";
 import { divisionalChartProjection, d1ChartProjection } from "../provenance.js";
 import { Zodiac } from "../utils/index.js";
-import { EPS_CIRCLE } from "../utils/position.js";
 import { getDivisionalTarget } from "./divisional-mapping/calculate.js";
 import { ChartCalculationError } from "./error.js";
 import { inSignStatus, starOf, subLordOf, subSubLordOf } from "./helper.js";
@@ -81,32 +80,37 @@ const mapPoints = Effect.fnUntraced(
   ),
 );
 
-/** Forward span of each D1 house, failing when the cusps do not partition the circle. */
-const houseSpans = Effect.fnUntraced(function* (cusps: ReadonlyArray<Longitude>) {
-  const spans = cusps.map((cusp, index) =>
-    Zodiac.forwardArc(cusp, Array.getUnsafe(cusps, (index + 1) % cusps.length)),
+function validateHouseCusps(cusps: ReadonlyArray<Longitude>) {
+  const directions = cusps.map((cusp, index) =>
+    Order.Number(cusp, Array.getUnsafe(cusps, (index + 1) % cusps.length)),
   );
-  const fullCircle = spans.reduce((total, span) => total + span, 0);
-  if (spans.some((span) => span === 0) || Math.abs(fullCircle - 360) > EPS_CIRCLE) {
-    return yield* ChartCalculationError.make({
+  const wrapIndex = directions.indexOf(1);
+  if (directions.includes(0) || wrapIndex !== directions.lastIndexOf(1)) {
+    return ChartCalculationError.make({
       stage: "houses",
       message: "House system cusps do not divide the circle into twelve houses",
       cause: cusps,
     });
   }
-  return spans;
-});
+  return Effect.succeed(wrapIndex);
+}
 
 function planetsInCuspHouses(
   planets: readonly Planet[],
   cusps: ReadonlyArray<Longitude>,
-  spans: ReadonlyArray<number>,
+  wrapIndex: number,
 ): ReadonlyArray<readonly Planet[]> {
-  const houseIndexOf = (planet: Planet) =>
-    cusps.findIndex(
-      (cusp, index) => Zodiac.forwardArc(cusp, planet.longitude) < Array.getUnsafe(spans, index),
-    );
-  return cusps.map((_, index) => planets.filter((planet) => houseIndexOf(planet) === index));
+  const occupants = cusps.map((): Planet[] => []);
+  for (const planet of planets) {
+    const index = cusps.findIndex((cusp, index) => {
+      const nextCusp = Array.getUnsafe(cusps, (index + 1) % cusps.length);
+      return index === wrapIndex
+        ? cusp <= planet.longitude || planet.longitude < nextCusp
+        : cusp <= planet.longitude && planet.longitude < nextCusp;
+    });
+    Array.getUnsafe(occupants, index).push(planet);
+  }
+  return occupants;
 }
 
 function houseOfPlanet(planet: Planets, houses: readonly D1House[]): Houses {
@@ -265,8 +269,8 @@ const d1Chart = Effect.fnUntraced(function* (
 ) {
   const { lagna, planets } = yield* mapPoints(placements, 1);
   const cusps = Houses.literals.map((house) => evidence.cusps[house]);
-  const spans = yield* houseSpans(cusps);
-  const occupants = planetsInCuspHouses(planets, cusps, spans);
+  const wrapIndex = yield* validateHouseCusps(cusps);
+  const occupants = planetsInCuspHouses(planets, cusps, wrapIndex);
 
   const entries = yield* Effect.forEach(Houses.literals, (house) =>
     Effect.gen(function* () {

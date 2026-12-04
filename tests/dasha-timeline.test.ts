@@ -33,9 +33,9 @@ describe("Dasha timeline", () => {
   it("subdivides without gaps and clamps the last child to the parent end", () => {
     const parent = { start: START, end: Calendar.decimalYears(START, 7) };
     // Shares that do not sum exactly to the parent's years still end on its end.
-    const shares = [1 / 3, 1 / 3, 1 / 3].map((third, index) => ({
+    const shares = [2, 2, 2.5].map((years, index) => ({
       label: index,
-      years: 7 * third,
+      years,
     }));
     const children = Timeline.subdivide(parent, shares, Calendar.decimalYears);
 
