@@ -288,11 +288,9 @@ const fixedTargetHit = Effect.fnUntraced(function* (
   precision: number,
   target: FixedTarget,
 ) {
-  const early = Zodiac.wrapSigned(earlier.longitude - target.longitude);
-  const late = Zodiac.wrapSigned(later.longitude - target.longitude);
-  if (early !== 0 && Math.sign(early) === Math.sign(late)) return null;
-  // wrapSigned also flips sign at the point opposite the target; that flip is not a crossing.
-  if (Math.abs(late - early) > 180) return null;
+  const step = Zodiac.wrapSigned(later.longitude - earlier.longitude);
+  const distance = Zodiac.wrapSigned(target.longitude - earlier.longitude);
+  if (distance < Math.min(0, step) || distance > Math.max(0, step)) return null;
   const refined = yield* refineLongitude(
     earlier,
     later,
