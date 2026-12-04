@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Equal, Layer, Schema } from "effect";
+import { Record as Rec, Array as Arr, Effect, Equal, Layer, Schema } from "effect";
 
 import * as AstroParams from "../src/astro-params/index.js";
 import * as Chart from "../src/chart/index.js";
@@ -17,17 +17,20 @@ import { fixtures } from "./support/fixtures.js";
 
 describe("Astrology method provenance", () => {
   it("requires every registered methodology to carry a valid, versioned specification", () => {
-    for (const specification of Object.values(Provenance.methods)) {
+    for (const specification of Rec.values(Provenance.methods)) {
       expect(Schema.is(Provenance.MethodSpecification)(specification)).toBe(true);
       expect(
-        specification.steps.every(({ id, description }) => id.length > 0 && description.length > 0),
+        Arr.every<Provenance.MethodStep>(
+          specification.steps,
+          ({ id, description }) => id.length > 0 && description.length > 0,
+        ),
       ).toBe(true);
-      expect(specification.verification.every((check) => check.length > 0)).toBe(true);
+      expect(Arr.every(specification.verification, (check) => check.length > 0)).toBe(true);
     }
   });
 
   it("gives each method a distinct provenance identity", () => {
-    const identities = Object.values(Provenance.methods).map(({ provenance }) =>
+    const identities = Arr.map(Rec.values(Provenance.methods), ({ provenance }) =>
       JSON.stringify(provenance),
     );
 

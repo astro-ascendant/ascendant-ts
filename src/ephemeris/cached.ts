@@ -1,4 +1,4 @@
-import { Cache, Duration, Effect, Exit, Layer, Schema } from "effect";
+import { String as Str, Cache, Duration, Effect, Exit, Layer, Schema } from "effect";
 
 import { Ayanamsa } from "../astro-params/model.js";
 import { Planets } from "../chart/model.js";
@@ -38,23 +38,10 @@ const validatedCacheKey = Effect.fnUntraced(
 );
 
 const parseCacheKey = Effect.fnUntraced(function* (key: string) {
-  const segments = key.split("|");
-  if (segments.length !== 3) {
-    return yield* EphemerisError.make({
-      operation: "calculatePosition",
-      cause: new Error("Malformed position cache key"),
-    });
-  }
-  const [julianDayText, planetText, ayanamsaText] = segments;
+  const [julianDayText, planetText, ayanamsaText] = Str.split(key, "|");
   const julianDay = yield* JulianDay.makeEffect(Number(julianDayText));
   const planet = yield* Schema.decodeUnknownEffect(Planets)(planetText);
   const ayanamsa = yield* Schema.decodeUnknownEffect(Ayanamsa)(ayanamsaText);
-  if (positionCacheKey(julianDay, planet, ayanamsa) !== key) {
-    return yield* EphemerisError.make({
-      operation: "calculatePosition",
-      cause: new Error("Position cache key does not round-trip"),
-    });
-  }
   return { julianDay, planet, ayanamsa } as const;
 });
 

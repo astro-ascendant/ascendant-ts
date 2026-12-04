@@ -31,7 +31,7 @@ type EntityPositions = Readonly<Record<AshtakavargaEntities, Zodiac.RashiIndex>>
 
 function signScoresFromArray(scores: readonly number[]): SignScores {
   return Record.fromEntries(
-    Zodiac.SIGNS.map((rashi, index) => [rashi, Array.getUnsafe(scores, index)] as const),
+    Array.map(Zodiac.SIGNS, (rashi, index) => [rashi, Array.getUnsafe(scores, index)] as const),
   ) as SignScores;
 }
 
@@ -46,7 +46,7 @@ const signScores = Effect.fnUntraced(function* (scores: readonly number[]) {
 });
 
 const total = (scores: SignScores): number =>
-  Zodiac.SIGNS.reduce((sum, rashi) => sum + scores[rashi], 0);
+  Array.reduce(Zodiac.SIGNS, 0, (sum, rashi) => sum + scores[rashi]);
 
 const entityPositions = Effect.fnUntraced(function* (placements: Placements) {
   const planetPosition = Effect.fnUntraced(function* (name: AshtakavargaPlanets) {
@@ -60,7 +60,7 @@ const entityPositions = Effect.fnUntraced(function* (placements: Placements) {
   });
 
   const positions = yield* Effect.all(
-    ASHTAKAVARGA_ENTITY_ORDER.map((entity) =>
+    Array.map(ASHTAKAVARGA_ENTITY_ORDER, (entity) =>
       entity === "Lagna"
         ? Effect.succeed(Zodiac.indexOfLongitude(placements.lagna.longitude))
         : planetPosition(entity),
@@ -69,7 +69,7 @@ const entityPositions = Effect.fnUntraced(function* (placements: Placements) {
   );
 
   return Record.fromEntries(
-    ASHTAKAVARGA_ENTITY_ORDER.map((entity, i) => [entity, Array.getUnsafe(positions, i)]),
+    Array.map(ASHTAKAVARGA_ENTITY_ORDER, (entity, i) => [entity, Array.getUnsafe(positions, i)]),
   ) as EntityPositions;
 });
 
@@ -78,18 +78,18 @@ const calculateSignScores = Effect.fnUntraced(function* (
   positions: EntityPositions,
 ) {
   return yield* signScores(
-    Zodiac.SIGNS.map((_, signIndex) =>
-      ASHTAKAVARGA_ENTITY_ORDER.reduce((score, contributor) => {
+    Array.map(Zodiac.SIGNS, (_, signIndex) =>
+      Array.reduce(ASHTAKAVARGA_ENTITY_ORDER, 0, (score, contributor) => {
         const distance = Zodiac.houseDistance(positions[contributor], signIndex);
         return score + (CONTRIBUTION_OFFSETS[target][contributor].includes(distance) ? 1 : 0);
-      }, 0),
+      }),
     ),
   );
 });
 
 const calculateBhinna = Effect.fnUntraced(function* (positions: EntityPositions) {
   const bhinnaEntries = yield* Effect.all(
-    ASHTAKAVARGA_ENTITY_ORDER.map((entity) =>
+    Array.map(ASHTAKAVARGA_ENTITY_ORDER, (entity) =>
       calculateSignScores(entity, positions).pipe(
         Effect.map((scores) => [entity, scores] as const),
       ),
@@ -114,8 +114,8 @@ const validateBhinna = Effect.fnUntraced(function* (bhinna: BhinnaAshtakavarga) 
 
 const calculateSarva = Effect.fnUntraced(function* (bhinna: BhinnaAshtakavarga) {
   const sarva = yield* signScores(
-    Zodiac.SIGNS.map((rashi) =>
-      ASHTAKAVARGA_PLANET_ORDER.reduce((score, planet) => score + bhinna[planet][rashi], 0),
+    Array.map(Zodiac.SIGNS, (rashi) =>
+      Array.reduce(ASHTAKAVARGA_PLANET_ORDER, 0, (score, planet) => score + bhinna[planet][rashi]),
     ),
   );
   const actual = total(sarva);
@@ -140,10 +140,10 @@ const reduceScores = Effect.fnUntraced(function* (
   scores: SignScores,
   occupied: ReadonlySet<number>,
 ) {
-  const reduced = Zodiac.SIGNS.map((rashi) => scores[rashi]);
+  const reduced = Array.map(Zodiac.SIGNS, (rashi) => scores[rashi]);
 
   for (const group of TRIKONA_GROUPS) {
-    const minimum = Math.min(...group.map((index) => reduced[index] ?? 0));
+    const minimum = Math.min(...Array.map(group, (index) => reduced[index] ?? 0));
     for (const index of group) reduced[index] = (reduced[index] ?? 0) - minimum;
   }
 
@@ -174,7 +174,7 @@ const calculateReduced = Effect.fnUntraced(function* (
   positions: EntityPositions,
 ) {
   // Only the seven planets occupy signs here; the Lagna and the nodes do not count.
-  const occupied = new Set(ASHTAKAVARGA_PLANET_ORDER.map((planet) => positions[planet]));
+  const occupied = new Set(Array.map(ASHTAKAVARGA_PLANET_ORDER, (planet) => positions[planet]));
   const reducedEntries = yield* Effect.forEach(
     ASHTAKAVARGA_PLANET_ORDER,
     (planet) =>
@@ -187,13 +187,15 @@ const calculateReduced = Effect.fnUntraced(function* (
 });
 
 function calculatePlanetPinda(scores: SignScores, positions: EntityPositions): Pinda {
-  const rashi_pinda = Zodiac.SIGNS.reduce(
+  const rashi_pinda = Array.reduce(
+    Zodiac.SIGNS,
+    0,
     (sum, rashi, index) => sum + scores[rashi] * (RASHI_GUNAKAR[index] ?? 0),
-    0,
   );
-  const graha_pinda = ASHTAKAVARGA_PLANET_ORDER.reduce(
-    (sum, planet) => sum + scores[Zodiac.signAt(positions[planet])] * GRAHA_GUNAKAR[planet],
+  const graha_pinda = Array.reduce(
+    ASHTAKAVARGA_PLANET_ORDER,
     0,
+    (sum, planet) => sum + scores[Zodiac.signAt(positions[planet])] * GRAHA_GUNAKAR[planet],
   );
   return { rashi_pinda, graha_pinda, shodhya_pinda: rashi_pinda + graha_pinda } satisfies Pinda;
 }
@@ -203,7 +205,8 @@ function calculateShodhyaPinda(
   positions: EntityPositions,
 ): ShodhyaPinda {
   return Record.fromEntries(
-    ASHTAKAVARGA_PLANET_ORDER.map(
+    Array.map(
+      ASHTAKAVARGA_PLANET_ORDER,
       (planet) => [planet, calculatePlanetPinda(reduced[planet], positions)] as const,
     ),
   ) as ShodhyaPinda;
@@ -211,7 +214,7 @@ function calculateShodhyaPinda(
 
 const calculateTotals = Effect.fnUntraced(function* (bhinna: BhinnaAshtakavarga) {
   const entityTotals = yield* Effect.all(
-    ASHTAKAVARGA_ENTITY_ORDER.map((entity) =>
+    Array.map(ASHTAKAVARGA_ENTITY_ORDER, (entity) =>
       Effect.sync(() => total(bhinna[entity])).pipe(Effect.map((t) => [entity, t] as const)),
     ),
     { concurrency: "unbounded" },

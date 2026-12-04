@@ -4,7 +4,7 @@
  * planets at the same printed position compare as tied instead of splitting
  * on a remainder artifact.
  */
-import { Function } from "effect";
+import { String as Str, Function } from "effect";
 
 import { Degree, type Longitude } from "../chart/model.js";
 
@@ -22,8 +22,8 @@ function powerOfTen(exponent: number): bigint {
 /** The exact Degree within its Sign of a stored longitude. */
 export function of(longitude: Longitude): ExactDegree {
   // A finite number always prints as digits with an optional fraction and exponent.
-  const [mantissa = "0", exponentText] = longitude.toString().toLowerCase().split("e");
-  const [whole = "0", fraction = ""] = mantissa.split(".");
+  const [mantissa, exponentText] = Str.split(Str.toLowerCase(longitude.toString()), "e");
+  const [whole, fraction = ""] = Str.split(mantissa, ".");
 
   const exponent = exponentText === undefined ? 0 : Number.parseInt(exponentText, 10);
   let coefficient = BigInt(`${whole}${fraction}`);

@@ -7,7 +7,6 @@ import { Effect, Schema } from "effect";
 
 import { Longitude } from "../chart/model.js";
 
-export const EPS_CIRCLE = 1e-7;
 export const EPS_BOUNDARY = 1e-9;
 export const EPS_PART = 1e-12;
 

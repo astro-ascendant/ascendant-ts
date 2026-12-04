@@ -1,4 +1,4 @@
-import { Array, Function } from "effect";
+import { Option, Array, Function } from "effect";
 
 import { Zodiac } from "../../utils/index.js";
 import { EPS_PART } from "../../utils/position.js";
@@ -20,17 +20,32 @@ export function sourcePositionOf(longitude: Longitude): SourcePosition {
 /** The largest double below 30, the top of a Degree. */
 const LARGEST_DEGREE = 30 - 2 ** -48;
 
+function horaOrNavamshaSubdivision(source: SourcePosition, division: 2 | 9): Subdivision {
+  const signStart = source.signIndex * division;
+  const nearestPart = Math.round((source.degree * division) / 30);
+  const nearestBoundaryLongitude = ((signStart + nearestPart) * 30) / division;
+  const partIndex = nearestPart - Number(source.longitude < nearestBoundaryLongitude);
+  const partStartLongitude = ((signStart + partIndex) * 30) / division;
+
+  return {
+    partIndex,
+    degree: Math.min((source.longitude - partStartLongitude) * division, LARGEST_DEGREE),
+  };
+}
+
 /**
  * Locates a degree within one of a division's equal subdivisions. Exact internal
  * boundaries belong to the following subdivision, while 30 degrees remains in
  * the final subdivision despite floating-point representation noise.
  */
 export const subdivisionOf = Function.dual<
-  (division: Division) => (degree: number) => Subdivision,
-  (degree: number, division: Division) => Subdivision
->(2, (degree, division) => {
+  (division: Division) => (source: SourcePosition) => Subdivision,
+  (source: SourcePosition, division: Division) => Subdivision
+>(2, (source, division) => {
+  if (division === 2 || division === 9) return horaOrNavamshaSubdivision(source, division);
+
   const partSize = 30 / division;
-  const scaledPart = degree / partSize;
+  const scaledPart = source.degree / partSize;
   const nearestPart = Math.round(scaledPart);
 
   const partPosition =
@@ -117,9 +132,12 @@ export const targetSignOf = Function.dual<
 
       const edges = oddRashi ? [5, 10, 18, 25] : [5, 12, 20, 25];
 
-      const band = edges.findIndex((edge) => degreeInSourceSign < edge);
+      const band = Option.getOrElse(
+        Array.findFirstIndex(edges, (edge) => degreeInSourceSign < edge),
+        () => targets.length - 1,
+      );
 
-      return Array.getUnsafe(targets, band === -1 ? targets.length - 1 : band);
+      return Array.getUnsafe(targets, band);
     }
 
     case 40:

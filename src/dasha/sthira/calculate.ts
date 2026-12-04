@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, HashSet, Order, pipe } from "effect";
+import { Record as Rec, Array as Arr, Effect, HashSet, Order, pipe } from "effect";
 
 import { inSignStatus } from "../../chart/helper.js";
 import type { Moment, Placements, Planets, Rashis } from "../../chart/model.js";
@@ -61,7 +61,8 @@ const rashiBalaOf = Effect.fnUntraced(function* (placements: Placements, sign: R
         Effect.map((found) => targetsOf(Zodiac.signOfLongitude(found.longitude)).includes(sign)),
       ),
   );
-  const planetCount = placements.planets.filter(
+  const planetCount = Arr.filter(
+    placements.planets,
     ({ longitude }) => Zodiac.signOfLongitude(longitude) === sign,
   ).length;
   const charaBala = CHARA_BALA[sign];
@@ -123,7 +124,8 @@ const karakasOf = Effect.fnUntraced(function* (placements: Placements) {
           }),
     ),
   );
-  const atmakaraka = karakas.assignments.Atmakaraka.reduce((strongest, holder) =>
+  const [firstHolder, ...otherHolders] = karakas.assignments.Atmakaraka;
+  const atmakaraka = Arr.reduce(otherHolders, firstHolder, (strongest, holder) =>
     NATURAL_STRENGTH[holder.planet] > NATURAL_STRENGTH[strongest.planet] ? holder : strongest,
   );
   const atmakarakaPlacement = yield* placementOf(
@@ -152,13 +154,13 @@ const scoreCandidate = Effect.fnUntraced(function* (
     });
   }
   const charaKarakaRoles = pipe(
-    Object.entries(karakas.assignments) as Array<
+    Rec.toEntries(karakas.assignments) as Array<
       [Role, ReadonlyArray<{ readonly planet: Planets }>]
     >,
-    Arr.filter(([, holders]) => holders.some((holder) => holder.planet === candidate)),
+    Arr.filter(([, holders]) => Arr.some(holders, (holder) => holder.planet === candidate)),
     Arr.map(([role]) => role),
   );
-  const charaKarakaBala = Math.max(...charaKarakaRoles.map((role) => KARAKA_BALA[role]));
+  const charaKarakaBala = Math.max(...Arr.map(charaKarakaRoles, (role) => KARAKA_BALA[role]));
   const signIndex = Zodiac.indexOfLongitude(placement.longitude);
   const kendradiHouseFromAtmakaraka = Zodiac.houseDistance(atmakarakaSignIndex, signIndex);
   const kendradiBala = KENDRADI_BALA[kendradiHouseFromAtmakaraka];
@@ -220,7 +222,7 @@ const scoredOf = Effect.fnUntraced(function* (
 function mahadashasFrom(winnerSign: Rashis, start: Moment["date"]): ReadonlyArray<RashiMahaDasha> {
   return RashiInternal.rashiMahaDashas(
     start,
-    Zodiac.sequenceFrom(Zodiac.rashiIndexOf(winnerSign), 1).map((mahadasha) => ({
+    Arr.map(Zodiac.sequenceFrom(Zodiac.rashiIndexOf(winnerSign), 1), (mahadasha) => ({
       mahadasha,
       years: SIGN_DURATION[mahadasha],
       antardashas: Zodiac.sequenceFrom(Zodiac.rashiIndexOf(mahadasha), 1),

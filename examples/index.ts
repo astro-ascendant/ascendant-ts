@@ -6,6 +6,6 @@ import { runtimeLayer } from "./runtime.js";
 
 const MainLive = Layer.effectDiscard(runSelectedExample).pipe(Layer.provide(runtimeLayer));
 
-const examples = Effect.scoped(Layer.build(MainLive));
+const examples = MainLive.pipe(Layer.build, Effect.scoped);
 
 BunRuntime.runMain(examples);

@@ -28,7 +28,7 @@ function spanOf(planet: Planets): number {
 
 function orderedSequence(start: Planets, cyclePlanet: (index: number) => Planets): Array<Planets> {
   const startIndex = STAR_LORD_CYCLE.indexOf(start);
-  return Array.range(0, STAR_LORD_CYCLE.length - 1).map((index) =>
+  return Array.map(Array.range(0, STAR_LORD_CYCLE.length - 1), (index) =>
     cyclePlanet((startIndex + index) % STAR_LORD_CYCLE.length),
   );
 }
@@ -38,9 +38,11 @@ function pickLord(
   ordered: Array<Planets>,
 ): { readonly lord: Planets; readonly elapsed: number } | undefined {
   for (const [index, planet] of ordered.entries()) {
-    const elapsed = ordered
-      .slice(0, index)
-      .reduce((total, priorPlanet) => total + spanOf(priorPlanet), 0);
+    const elapsed = Array.reduce(
+      ordered.slice(0, index),
+      0,
+      (total, priorPlanet) => total + spanOf(priorPlanet),
+    );
     if (position < elapsed + spanOf(planet)) {
       return { lord: planet, elapsed };
     }
@@ -80,10 +82,15 @@ export const inSignStatus = Function.dual<
   (planet: Planets, longitude: number) => ReadonlyArray<PlanetDignity>
 >(2, (planet, longitude) => {
   const normalized = Longitude.normalize(longitude);
-  const planetDignityMap = DIGNITY_RANGES[planet];
+  const planetDignityMap: ReadonlyArray<{
+    readonly dignity: PlanetDignity;
+    readonly ranges: ReadonlyArray<readonly [number, number]>;
+  }> = DIGNITY_RANGES[planet];
 
-  const match = planetDignityMap.find(({ ranges }) =>
-    ranges.some(([from, to]) => normalized >= from && normalized < to),
+  const match = Option.getOrUndefined(
+    Array.findFirst(planetDignityMap, ({ ranges }) =>
+      Array.some(ranges, ([from, to]) => normalized >= from && normalized < to),
+    ),
   );
 
   return match !== undefined ? [match.dignity] : [];

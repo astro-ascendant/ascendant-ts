@@ -9,12 +9,12 @@ export const SignReference = Schema.Struct({
   kind: Schema.Literal("Sign"),
   sign: Rashis,
 });
-export interface SignReference extends Schema.Schema.Type<typeof SignReference> {}
+export type SignReference = typeof SignReference.Type;
 
 export const KetuReference = Schema.Struct({
   kind: Schema.Literal("Ketu"),
 });
-export interface KetuReference extends Schema.Schema.Type<typeof KetuReference> {}
+export type KetuReference = typeof KetuReference.Type;
 
 export const Reference = Schema.Union([SignReference, KetuReference]);
 export type Reference = typeof Reference.Type;
@@ -26,7 +26,7 @@ export const Relation = Schema.Struct({
   sign: Rashis,
   planets: Schema.Array(Planets),
 });
-export interface Relation extends Schema.Schema.Type<typeof Relation> {}
+export type Relation = typeof Relation.Type;
 
 export const Result = Schema.Struct({
   provenance: JaiminiArgalaProvenance,
@@ -38,7 +38,7 @@ export const Result = Schema.Struct({
   secondarySupporting: Relation,
   secondaryObstructing: Relation,
 });
-export interface Result extends Schema.Schema.Type<typeof Result> {}
+export type Result = typeof Result.Type;
 
 export class ArgalaEvidenceError extends Schema.TaggedError<
   ArgalaEvidenceError,

@@ -10,4 +10,4 @@ export const Result = Schema.Struct({
   reference: Rashis,
   targets: Schema.Tuple([Rashis, Rashis, Rashis]),
 });
-export interface Result extends Schema.Schema.Type<typeof Result> {}
+export type Result = typeof Result.Type;

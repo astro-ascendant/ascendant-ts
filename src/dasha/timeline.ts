@@ -5,7 +5,7 @@
  * periods active at an instant. A system supplies only its
  * sequence, its durations, and the calendar step it counts years in.
  */
-import { DateTime, Function } from "effect";
+import { Array as Arr, Option, DateTime, Function } from "effect";
 
 import type { CalendarStep } from "./calendar.js";
 import { contains, type DashaPeriod } from "./query.js";
@@ -102,35 +102,36 @@ export const subdivide = Function.dual<
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
-/**
- * Subdivides a parent period by each child's share of the parent's actual
- * span, with boundaries a whole number of minutes after its start and the
- * last child ending at the parent's end. Calendar stepping is not monotonic below a month: from a
- * 31st, a slightly longer step can land earlier once whole months clamp to the
- * month's end, so periods shorter than a month must not be stepped that way.
- */
 export const subdivideProportionally = Function.dual<
   <Label>(
-    shares: ReadonlyArray<Share<Label>>,
+    wholeYearWeights: ReadonlyArray<Share<Label>>,
   ) => (parent: DashaPeriod) => ReadonlyArray<Placed<Label>>,
-  <Label>(parent: DashaPeriod, shares: ReadonlyArray<Share<Label>>) => ReadonlyArray<Placed<Label>>
+  <Label>(
+    parent: DashaPeriod,
+    wholeYearWeights: ReadonlyArray<Share<Label>>,
+  ) => ReadonlyArray<Placed<Label>>
 >(
   2,
   <Label>(
     parent: DashaPeriod,
-    shares: ReadonlyArray<Share<Label>>,
+    wholeYearWeights: ReadonlyArray<Share<Label>>,
   ): ReadonlyArray<Placed<Label>> => {
     const startMs = parent.start.epochMilliseconds;
     const spanMs = parent.end.epochMilliseconds - startMs;
-    const totalYears = shares.reduce((sum, { years }) => sum + years, 0);
+    const divisor =
+      Arr.reduce(wholeYearWeights, 0, (sum, { years }) => sum + years) * MILLISECONDS_PER_MINUTE;
+    // Split off whole multiples before weighting to keep the remainder's
+    // product exact even when the full span in milliseconds is large.
+    const whole = Math.trunc(spanMs / divisor);
+    const remainderMs = spanMs % divisor;
     const periods: Array<Placed<Label>> = [];
     let cursor = parent.start;
     let elapsed = 0;
-    for (const [index, { label, years }] of shares.entries()) {
+    for (const [index, { label, years }] of wholeYearWeights.entries()) {
       elapsed += years;
-      const offsetMinutes = Math.round((spanMs * elapsed) / totalYears / MILLISECONDS_PER_MINUTE);
+      const offsetMinutes = whole * elapsed + Math.round((remainderMs * elapsed) / divisor);
       const end =
-        index === shares.length - 1
+        index === wholeYearWeights.length - 1
           ? parent.end
           : DateTime.makeUnsafe(startMs + offsetMinutes * MILLISECONDS_PER_MINUTE);
       periods.push({ label, start: cursor, end });
@@ -155,8 +156,13 @@ export const activeAt = Function.dual<
     mahadashas: ReadonlyArray<Parent>,
     instant: DateTime.Utc,
   ): Active<Parent> | null => {
-    const mahadasha = mahadashas.find((period) => contains(period, instant));
-    const antardasha = mahadasha?.antardashas.find((period) => contains(period, instant));
-    return mahadasha === undefined || antardasha === undefined ? null : { mahadasha, antardasha };
+    const mahadasha = Option.getOrUndefined(
+      Arr.findFirst(mahadashas, (period) => contains(period, instant)),
+    );
+    if (mahadasha === undefined) return null;
+    const antardasha = Option.getOrUndefined(
+      Arr.findFirst(mahadasha.antardashas, (period) => contains(period, instant)),
+    );
+    return antardasha === undefined ? null : { mahadasha, antardasha };
   },
 );

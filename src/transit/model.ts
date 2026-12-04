@@ -38,7 +38,7 @@ export const TransitEvent = Schema.Struct({
   provenance: TransitSearchProvenance,
   calculation: Schema.optionalKey(ChartCalculation),
 });
-export interface TransitEvent extends Schema.Schema.Type<typeof TransitEvent> {}
+export type TransitEvent = typeof TransitEvent.Type;
 
 export const TransitRequest = Schema.Struct({
   planet: Planets,
@@ -59,7 +59,7 @@ export const TransitRequest = Schema.Struct({
     Schema.Array(Division).check(Schema.isMaxLength(Division.literals.length)),
   ),
 });
-export interface TransitRequest extends Schema.Schema.Type<typeof TransitRequest> {}
+export type TransitRequest = typeof TransitRequest.Type;
 
 export { TransitSearchProvenance };
 export type { ChartCalculation, Division, Houses, LocatedMoment, Longitude, Planets, Rashis };

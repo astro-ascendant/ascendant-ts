@@ -1,4 +1,4 @@
-import { Effect, HashSet } from "effect";
+import { Array as Arr, Effect, HashSet } from "effect";
 
 import { Planets, type Moment, type Placements, type Rashis } from "../../chart/model.js";
 import { charaDasha } from "../../provenance.js";
@@ -30,7 +30,8 @@ function distanceInDirection(from: number, to: number, direction: Direction): nu
 }
 
 function countAssociations(placements: Placements, exclude: Planets, index: number): number {
-  return placements.planets.filter(
+  return Arr.filter(
+    placements.planets,
     (p) => p.name !== exclude && Zodiac.indexOfLongitude(p.longitude) === index,
   ).length;
 }

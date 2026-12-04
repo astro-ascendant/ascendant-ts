@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Array as Arr, Effect, Order } from "effect";
 
 import { Ayanamsa } from "../astro-params/model.js";
 import { Longitude, type Rashis } from "../chart/model.js";
@@ -188,9 +188,9 @@ const refineValue = Effect.fnUntraced(function* (
   const bounds: RefineBounds = { precisionMinutes, maxIterations: MAX_REFINE_ITERATIONS };
   let state = startRefine({ low, lowValue: valueOf(low), high, highValue: valueOf(high) }, bounds);
   while (state._tag === "Bracketing") {
-    const probe = nextProbe(state, derivativeOf);
-    const sample = yield* sampleAt(probe.day, planet, ayanamsa);
-    state = recordProbe(state, { probe, sample, value: valueOf(sample) }, bounds);
+    const day = nextProbe(state, derivativeOf);
+    const sample = yield* sampleAt(day, planet, ayanamsa);
+    state = recordProbe(state, { sample, value: valueOf(sample) }, bounds);
   }
   return state.sample;
 });
@@ -288,11 +288,9 @@ const fixedTargetHit = Effect.fnUntraced(function* (
   precision: number,
   target: FixedTarget,
 ) {
-  const early = Zodiac.wrapSigned(earlier.longitude - target.longitude);
-  const late = Zodiac.wrapSigned(later.longitude - target.longitude);
-  if (early !== 0 && late !== 0 && Math.sign(early) === Math.sign(late)) return null;
-  // wrapSigned also flips sign at the point opposite the target; that flip is not a crossing.
-  if (Math.abs(late - early) > 180) return null;
+  const step = Zodiac.wrapSigned(later.longitude - earlier.longitude);
+  const distance = Zodiac.wrapSigned(target.longitude - earlier.longitude);
+  if (distance < Math.min(0, step) || distance > Math.max(0, step)) return null;
   const refined = yield* refineLongitude(
     earlier,
     later,
@@ -301,13 +299,10 @@ const fixedTargetHit = Effect.fnUntraced(function* (
     precision,
     target.longitude,
   );
-  const rising = Zodiac.wrapSigned(later.longitude - earlier.longitude) > 0;
   const hit: RefinedHit = {
     sample: refined,
     kind: target.kind,
-    sign: isBoundaryTarget(target.longitude)
-      ? enteredSign(target.longitude, options.direction, rising)
-      : Zodiac.signAt(Zodiac.indexOfLongitude(Longitude.normalize(refined.longitude))),
+    sign: Zodiac.signOfLongitude(target.longitude),
   };
   return hit;
 });
@@ -362,10 +357,10 @@ const refineStep = Effect.fnUntraced(function* (
     pushDedup(hits, candidate, precision);
   }
 
-  return hits.toSorted((first, second) =>
-    options.direction === "forward"
-      ? first.julianDay - second.julianDay
-      : second.julianDay - first.julianDay,
+  const chronological = Order.mapInput(Order.Number, (hit: RawHit) => hit.julianDay);
+  return Arr.sort(
+    hits,
+    options.direction === "forward" ? chronological : Order.flip(chronological),
   );
 });
 

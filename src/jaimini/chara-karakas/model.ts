@@ -25,7 +25,7 @@ export const Holder = Schema.Struct({
   planet: ClassicalPlanets,
   degree: Degree,
 });
-export interface Holder extends Schema.Schema.Type<typeof Holder> {}
+export type Holder = typeof Holder.Type;
 
 export type { ExactDegree } from "../../utils/exact-degree.js";
 
@@ -34,13 +34,13 @@ export interface RankedHolder extends Holder {
 }
 
 export const Assignments = Schema.Record(Roles, Schema.NonEmptyArray(Holder));
-export interface Assignments extends Schema.Schema.Type<typeof Assignments> {}
+export type Assignments = typeof Assignments.Type;
 
 export const Result = Schema.Struct({
   provenance: JaiminiCharaKarakasProvenance,
   assignments: Assignments,
 });
-export interface Result extends Schema.Schema.Type<typeof Result> {}
+export type Result = typeof Result.Type;
 
 export class CharaKarakasEvidenceError extends Schema.TaggedError<
   CharaKarakasEvidenceError,

@@ -1,4 +1,4 @@
-import { Effect, pipe } from "effect";
+import { Array as Arr, Effect, pipe } from "effect";
 
 import {
   STAR_LORD_CYCLE,
@@ -49,14 +49,10 @@ function balanceOf(moon: SourcePlanet) {
   );
 }
 
-/**
- * The nine child shares of a period: the lords in cycle order from the
- * period's own lord, each weighted by its share of the 120-year cycle.
- */
-function childSharesOf(lord: StarLord, parentYears: number) {
-  return rotateLeft(STAR_LORD_CYCLE, STAR_LORD_CYCLE.indexOf(lord)).map((child) => ({
+function childWeightsOf(lord: StarLord) {
+  return Arr.map(rotateLeft(STAR_LORD_CYCLE, STAR_LORD_CYCLE.indexOf(lord)), (child) => ({
     label: child,
-    years: (parentYears * VIMSHOTTARI_YEARS[child]) / VIMSHOTTARI_CYCLE_YEARS,
+    years: VIMSHOTTARI_YEARS[child],
   }));
 }
 
@@ -64,17 +60,21 @@ function childSharesOf(lord: StarLord, parentYears: number) {
 function mahadashasFrom(sequence: readonly StarLord[], start: Moment["date"]) {
   const placed = Timeline.sequence(
     start,
-    sequence.map((lord) => ({ label: lord, years: VIMSHOTTARI_YEARS[lord] })),
+    Arr.map(sequence, (lord) => ({ label: lord, years: VIMSHOTTARI_YEARS[lord] })),
     Calendar.decimalYears,
   );
-  return placed.map((period) => {
-    const shares = childSharesOf(period.label, VIMSHOTTARI_YEARS[period.label]);
+  return Arr.map(placed, (period) => {
+    const parentYears = VIMSHOTTARI_YEARS[period.label];
+    const shares = Arr.map(childWeightsOf(period.label), ({ label, years }) => ({
+      label,
+      years: (parentYears * years) / VIMSHOTTARI_CYCLE_YEARS,
+    }));
     return MahaDasha.make({
       mahadasha: period.label,
       provenance: vimshottariDasha.provenance,
       start: period.start,
       end: period.end,
-      antardashas: Timeline.subdivide(period, shares, Calendar.decimalYears).map((child) =>
+      antardashas: Arr.map(Timeline.subdivide(period, shares, Calendar.decimalYears), (child) =>
         AntarDasha.make({
           mahadasha: period.label,
           antardasha: child.label,
@@ -103,7 +103,8 @@ export const calculate = Effect.fn("astro-ascendant/dasha/vimshottari/calculate"
  * cycle of the Antardasha's actual span.
  */
 export function pratyantardashas(antardasha: AntarDasha): ReadonlyArray<PratyantarDasha> {
-  return Timeline.subdivideProportionally(antardasha, childSharesOf(antardasha.antardasha, 1)).map(
+  return Arr.map(
+    Timeline.subdivideProportionally(antardasha, childWeightsOf(antardasha.antardasha)),
     (child) =>
       PratyantarDasha.make({
         mahadasha: antardasha.mahadasha,
@@ -121,17 +122,19 @@ export function pratyantardashas(antardasha: AntarDasha): ReadonlyArray<Pratyant
  * of the Pratyantardasha's actual span.
  */
 export function sookshmas(pratyantardasha: PratyantarDasha): ReadonlyArray<SookshmaDasha> {
-  return Timeline.subdivideProportionally(
-    pratyantardasha,
-    childSharesOf(pratyantardasha.pratyantardasha, 1),
-  ).map((child) =>
-    SookshmaDasha.make({
-      mahadasha: pratyantardasha.mahadasha,
-      antardasha: pratyantardasha.antardasha,
-      pratyantardasha: pratyantardasha.pratyantardasha,
-      sookshma: child.label,
-      start: child.start,
-      end: child.end,
-    }),
+  return Arr.map(
+    Timeline.subdivideProportionally(
+      pratyantardasha,
+      childWeightsOf(pratyantardasha.pratyantardasha),
+    ),
+    (child) =>
+      SookshmaDasha.make({
+        mahadasha: pratyantardasha.mahadasha,
+        antardasha: pratyantardasha.antardasha,
+        pratyantardasha: pratyantardasha.pratyantardasha,
+        sookshma: child.label,
+        start: child.start,
+        end: child.end,
+      }),
   );
 }

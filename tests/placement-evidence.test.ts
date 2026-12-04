@@ -5,7 +5,6 @@ import type * as Chart from "../src/chart/index.js";
 import * as Dasha from "../src/dasha/index.js";
 import * as Argala from "../src/jaimini/argala/index.js";
 import * as ArudhaPada from "../src/jaimini/arudha-pada/index.js";
-import * as CharaKarakas from "../src/jaimini/chara-karakas/index.js";
 import * as Karakamsha from "../src/jaimini/karakamsha/index.js";
 import * as Upapada from "../src/jaimini/upapada/index.js";
 import * as SAV from "../src/sav/index.js";
@@ -38,12 +37,6 @@ const CASES: ReadonlyArray<EvidenceCase> = [
     required: "Moon",
     tag: "DashaEvidenceError",
     run: (placements) => Dasha.calculateSthira(fixtures.moment(), placements),
-  },
-  {
-    name: "Chara Karakas",
-    required: "Moon",
-    tag: "CharaKarakasEvidenceError",
-    run: (placements) => CharaKarakas.calculate(placements),
   },
   {
     name: "Karakamsha",
@@ -85,7 +78,9 @@ describe("Placements evidence", () => {
           run(fixtures.placementsFromLongitudes({}, { omit: [required] })),
         );
         expect(error._tag).toBe(tag);
-        if ("placement" in error) expect(error.placement).toBe(required);
+        if (tag !== "SAVCalculationError") {
+          expect(error).toMatchObject({ placement: required, expected: 1, actual: 0 });
+        }
       }),
     );
 
@@ -95,7 +90,9 @@ describe("Placements evidence", () => {
           run(fixtures.placementsFromLongitudes({}, { duplicate: required })),
         );
         expect(error._tag).toBe(tag);
-        if ("placement" in error) expect(error.placement).toBe(required);
+        if (tag !== "SAVCalculationError") {
+          expect(error).toMatchObject({ placement: required, expected: 1, actual: 2 });
+        }
       }),
     );
   }

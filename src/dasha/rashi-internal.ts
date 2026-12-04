@@ -1,4 +1,4 @@
-import type { DateTime } from "effect";
+import { Array as Arr, type DateTime } from "effect";
 
 import type { Rashis } from "../chart/model.js";
 import { Calendar } from "./calendar.js";
@@ -21,17 +21,20 @@ function rashiMahaDashas(
 ): ReadonlyArray<RashiMahaDasha> {
   const placed = Timeline.sequence(
     start,
-    specs.map(({ mahadasha, years }) => ({ label: mahadasha, years })),
+    Arr.map(specs, ({ mahadasha, years }) => ({ label: mahadasha, years })),
     Calendar.wholeMonths,
   );
-  return specs.map(({ years, antardashas }, index) => {
+  return Arr.map(specs, ({ years, antardashas }, index) => {
     const period = placed[index]!;
-    const shares = antardashas.map((sign) => ({ label: sign, years: years / antardashas.length }));
+    const shares = Arr.map(antardashas, (sign) => ({
+      label: sign,
+      years: years / antardashas.length,
+    }));
     return RashiMahaDasha.make({
       mahadasha: period.label,
       start: period.start,
       end: period.end,
-      antardashas: Timeline.subdivide(period, shares, Calendar.wholeMonths).map((child) =>
+      antardashas: Arr.map(Timeline.subdivide(period, shares, Calendar.wholeMonths), (child) =>
         RashiAntarDasha.make({
           mahadasha: period.label,
           antardasha: child.label,

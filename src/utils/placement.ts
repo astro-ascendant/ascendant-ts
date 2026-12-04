@@ -1,4 +1,4 @@
-import { Effect, Function } from "effect";
+import { Array as Arr, Record as Rec, Effect, Function } from "effect";
 
 import type { Placements, Planets, SourcePlanet } from "../chart/model.js";
 
@@ -24,7 +24,7 @@ export const exactlyOnce = Function.dual<
     planet: Planets,
     failWith: (actual: number) => E,
   ): Effect.Effect<SourcePlanet, E> => {
-    const matches = placements.planets.filter((candidate) => candidate.name === planet);
+    const matches = Arr.filter(placements.planets, (candidate) => candidate.name === planet);
     const match = matches[0];
     return match !== undefined && matches.length === 1
       ? Effect.succeed(match)
@@ -64,6 +64,6 @@ export const requireEach = Function.dual<
           (placement) => [planet, placement] as const,
         ),
       ),
-      (entries) => Object.fromEntries(entries) as Required<P>,
+      (entries) => Rec.fromEntries(entries) as Required<P>,
     ),
 );

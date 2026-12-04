@@ -16,7 +16,10 @@ function occupantsOf(located: ReadonlyArray<{ readonly planet: Planets; readonly
       (sign) =>
         [
           sign,
-          located.filter((entry) => entry.sign === sign).map((entry) => entry.planet),
+          Arr.map(
+            Arr.filter(located, (entry) => entry.sign === sign),
+            (entry) => entry.planet,
+          ),
         ] as const,
     ),
     HashMap.fromIterable,
@@ -32,7 +35,10 @@ export const calculate = Effect.fn("astro-ascendant/jaimini/argala/calculate")(f
     ArgalaEvidenceError.make({ placement, expected: 1, actual }),
   );
   const occupants = occupantsOf(
-    PLANETS.map((planet) => ({ planet, sign: Zodiac.signOfLongitude(required[planet].longitude) })),
+    Arr.map(PLANETS, (planet) => ({
+      planet,
+      sign: Zodiac.signOfLongitude(required[planet].longitude),
+    })),
   );
 
   const reverse = reference.kind === "Ketu";

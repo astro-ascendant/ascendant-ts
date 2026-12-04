@@ -1,4 +1,4 @@
-import { DateTime, Effect } from "effect";
+import { Array, DateTime, Effect, Option } from "effect";
 
 import type { CurrentDasha, VimshottariDasha } from "../model.js";
 import { contains } from "../query.js";
@@ -17,11 +17,11 @@ export const at = Effect.fn("astro-ascendant/dasha/vimshottari/at")(function* (
   const instant = when ?? (yield* DateTime.now);
   const active = activeAt(timeline, instant);
   if (active === null) return null;
-  const pratyantardasha = pratyantardashas(active.antardasha).find((period) =>
-    contains(period, instant),
+  const pratyantardasha = Option.getOrThrow(
+    Array.findFirst(pratyantardashas(active.antardasha), (period) => contains(period, instant)),
   );
-  if (pratyantardasha === undefined) return null;
-  const sookshma = sookshmas(pratyantardasha).find((period) => contains(period, instant));
-  if (sookshma === undefined) return null;
+  const sookshma = Option.getOrThrow(
+    Array.findFirst(sookshmas(pratyantardasha), (period) => contains(period, instant)),
+  );
   return { ...active, pratyantardasha, sookshma } satisfies CurrentDasha;
 });

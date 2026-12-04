@@ -17,6 +17,7 @@
           "acquireReleaseDisposable": "error",
           "allOfMapToForEach": "error",
           "anyUnknownInErrorContext": "warning",
+          "apiStabilityLeak": "warning",
           "asyncFunction": "warning",
           "catchAllTagDispatchToCatchTag": "error",
           "catchAllToMapError": "error",
@@ -41,12 +42,17 @@
           "effectInVoidSuccess": "error",
           "effectMapFlatten": "error",
           "effectMapVoid": "error",
+          "effectSleepZeroToYieldNow": "error",
           "effectSucceedWithVoid": "error",
+          "errorPayloadShadowsName": "error",
           "experimentalApiUsage": "error",
           "extendsNativeError": "warning",
+          "failCauseToConstructor": "error",
           "flatMapConditionalToFilterOrFail": "error",
+          "flatMapIdentityToFlatten": "error",
           "flatMapIgnoredParamToAndThen": "error",
           "flatMapToMap": "error",
+          "flatMapToTap": "error",
           "genericEffectServices": "error",
           "globalConsole": "warning",
           "globalConsoleInEffect": "warning",
@@ -56,6 +62,7 @@
           "globalErrorInEffectFailure": "error",
           "globalFetch": "warning",
           "globalFetchInEffect": "warning",
+          "globalJsonInEffect": "warning",
           "globalRandom": "warning",
           "globalRandomInEffect": "warning",
           "globalTimers": "warning",
@@ -65,6 +72,9 @@
           "lazyEffect": "error",
           "lazyPromiseInEffectSync": "error",
           "leakingRequirements": "error",
+          "manualMetricTapToTrack": "error",
+          "mapConstToAs": "error",
+          "mapMapErrorToMapBoth": "warning",
           "mapSomeToAsSome": "error",
           "matchEffectToMapBoth": "error",
           "matchEffectToMatch": "error",
@@ -81,7 +91,12 @@
           "obsoleteSchemaImport": "error",
           "optionMatchToFromOption": "error",
           "outdatedApi": "error",
-          "preferSchemaOverJson": "warning",
+          "preferBarrelImport": "warning",
+          "preferEffectArray": "warning",
+          "preferEffectRecord": "warning",
+          "preferEffectString": "warning",
+          "preferNamespaceImport": "warning",
+          "preferSchemaTaggedError": "warning",
           "preferSchemaTypeProperty": "warning",
           "preferSucceedSomeOrNone": "error",
           "preferTypedSchemaDecoder": "error",
@@ -97,6 +112,8 @@
           "returnEffectInGen": "error",
           "runEffectInsideEffect": "error",
           "runOfExitToRunExit": "error",
+          "schemaClassMissingBrand": "error",
+          "schemaClassObjectLiteral": "error",
           "schemaNumber": "error",
           "schemaStructWithTag": "error",
           "schemaSync": "warning",
@@ -126,6 +143,14 @@
               "diagnosticSeverity": {
                 "strictEffectProvide": "off",
                 "unstableApiUsage": "off"
+              }
+            }
+          },
+          {
+            "include": ["examples/**/*.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "apiStabilityLeak": "off"
               }
             }
           },

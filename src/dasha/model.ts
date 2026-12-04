@@ -20,7 +20,7 @@ export const AntarDasha = Schema.Struct({
   start: Schema.DateTimeUtc,
   end: Schema.DateTimeUtc,
 });
-export interface AntarDasha extends Schema.Schema.Type<typeof AntarDasha> {}
+export type AntarDasha = typeof AntarDasha.Type;
 
 /** The third Vimshottari level (Antara in KP usage): one ninth-cycle share of an Antardasha. */
 export const PratyantarDasha = Schema.Struct({
@@ -30,7 +30,7 @@ export const PratyantarDasha = Schema.Struct({
   start: Schema.DateTimeUtc,
   end: Schema.DateTimeUtc,
 });
-export interface PratyantarDasha extends Schema.Schema.Type<typeof PratyantarDasha> {}
+export type PratyantarDasha = typeof PratyantarDasha.Type;
 
 /** The fourth Vimshottari level: one ninth-cycle share of a Pratyantardasha. */
 export const SookshmaDasha = Schema.Struct({
@@ -41,7 +41,7 @@ export const SookshmaDasha = Schema.Struct({
   start: Schema.DateTimeUtc,
   end: Schema.DateTimeUtc,
 });
-export interface SookshmaDasha extends Schema.Schema.Type<typeof SookshmaDasha> {}
+export type SookshmaDasha = typeof SookshmaDasha.Type;
 
 export const MahaDasha = Schema.Struct({
   mahadasha: Planets,
@@ -50,7 +50,7 @@ export const MahaDasha = Schema.Struct({
   end: Schema.DateTimeUtc,
   antardashas: Schema.Array(AntarDasha),
 });
-export interface MahaDasha extends Schema.Schema.Type<typeof MahaDasha> {}
+export type MahaDasha = typeof MahaDasha.Type;
 
 export const VimshottariDasha = Schema.Array(MahaDasha);
 export type VimshottariDasha = typeof VimshottariDasha.Type;
@@ -61,7 +61,7 @@ export const CurrentDasha = Schema.Struct({
   pratyantardasha: PratyantarDasha,
   sookshma: SookshmaDasha,
 });
-export interface CurrentDasha extends Schema.Schema.Type<typeof CurrentDasha> {}
+export type CurrentDasha = typeof CurrentDasha.Type;
 
 export const RashiAntarDasha = Schema.Struct({
   mahadasha: Rashis,
@@ -69,7 +69,7 @@ export const RashiAntarDasha = Schema.Struct({
   start: Schema.DateTimeUtc,
   end: Schema.DateTimeUtc,
 });
-export interface RashiAntarDasha extends Schema.Schema.Type<typeof RashiAntarDasha> {}
+export type RashiAntarDasha = typeof RashiAntarDasha.Type;
 
 export const RashiMahaDasha = Schema.Struct({
   mahadasha: Rashis,
@@ -77,7 +77,7 @@ export const RashiMahaDasha = Schema.Struct({
   end: Schema.DateTimeUtc,
   antardashas: Schema.Array(RashiAntarDasha),
 });
-export interface RashiMahaDasha extends Schema.Schema.Type<typeof RashiMahaDasha> {}
+export type RashiMahaDasha = typeof RashiMahaDasha.Type;
 
 export const EligibleBrahmaPlanets = Schema.Literals([
   "Sun",
@@ -98,7 +98,7 @@ export const RashiBala = Schema.Struct({
   aspectingPlanets: Schema.Array(Planets),
   total: Schema.Finite,
 });
-export interface RashiBala extends Schema.Schema.Type<typeof RashiBala> {}
+export type RashiBala = typeof RashiBala.Type;
 
 export const BrahmaCandidateScore = Schema.Struct({
   planet: EligibleBrahmaPlanets,
@@ -113,7 +113,7 @@ export const BrahmaCandidateScore = Schema.Struct({
   naturalStrength: Schema.Int,
   total: Schema.Finite,
 });
-export interface BrahmaCandidateScore extends Schema.Schema.Type<typeof BrahmaCandidateScore> {}
+export type BrahmaCandidateScore = typeof BrahmaCandidateScore.Type;
 
 export const BrahmaSelection = Schema.Struct({
   rashiBalas: Schema.Tuple([RashiBala, RashiBala]),
@@ -129,14 +129,14 @@ export const BrahmaSelection = Schema.Struct({
   }),
   candidates: Schema.NonEmptyArray(BrahmaCandidateScore),
 });
-export interface BrahmaSelection extends Schema.Schema.Type<typeof BrahmaSelection> {}
+export type BrahmaSelection = typeof BrahmaSelection.Type;
 
 export const CharaDasha = Schema.Struct({
   system: Schema.Literal("Chara"),
   provenance: CharaDashaProvenance,
   mahadashas: Schema.Array(RashiMahaDasha),
 });
-export interface CharaDasha extends Schema.Schema.Type<typeof CharaDasha> {}
+export type CharaDasha = typeof CharaDasha.Type;
 
 export const Brahma = Schema.Struct({
   planet: EligibleBrahmaPlanets,
@@ -144,7 +144,7 @@ export const Brahma = Schema.Struct({
   source: Schema.Literal("strength"),
   selection: BrahmaSelection,
 });
-export interface Brahma extends Schema.Schema.Type<typeof Brahma> {}
+export type Brahma = typeof Brahma.Type;
 
 export const SthiraDasha = Schema.Struct({
   system: Schema.Literal("Sthira"),
@@ -152,7 +152,7 @@ export const SthiraDasha = Schema.Struct({
   brahma: Brahma,
   mahadashas: Schema.Array(RashiMahaDasha),
 });
-export interface SthiraDasha extends Schema.Schema.Type<typeof SthiraDasha> {}
+export type SthiraDasha = typeof SthiraDasha.Type;
 
 export const RashiDasha = Schema.Union([CharaDasha, SthiraDasha]).pipe(
   Schema.toTaggedUnion("system"),
@@ -164,4 +164,4 @@ export const CurrentRashiDasha = Schema.Struct({
   mahadasha: RashiMahaDasha,
   antardasha: RashiAntarDasha,
 });
-export interface CurrentRashiDasha extends Schema.Schema.Type<typeof CurrentRashiDasha> {}
+export type CurrentRashiDasha = typeof CurrentRashiDasha.Type;

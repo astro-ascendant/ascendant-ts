@@ -1,4 +1,4 @@
-import { Console, Effect, Record as EffectRecord } from "effect";
+import { Array as Arr, Console, Effect, Record as EffectRecord } from "effect";
 
 import { starOf, subLordOf, subSubLordOf } from "../src/chart/helper.js";
 import type {
@@ -76,7 +76,7 @@ const houseRows = Effect.fn(function* (chart: Chart) {
         Longitude: displayLongitude(planet.longitude),
         Degree: displayLongitude(planet.degree),
         Sign: planet.sign.name,
-        Dignity: planet.in_sign.join(", ") || "-",
+        Dignity: Arr.join(planet.in_sign, ", ") || "-",
         Retrograde: planet.is_retrograde,
       });
     }
@@ -101,33 +101,53 @@ const houseRows = Effect.fn(function* (chart: Chart) {
 });
 
 function significationRows(chart: Chart): readonly TableRow[] {
-  return EffectRecord.toEntries(chart.houses).map(([houseNumber, houseData]) => ({
+  return Arr.map(EffectRecord.toEntries(chart.houses), ([houseNumber, houseData]) => ({
     House: Number(houseNumber),
     Cusp: displayOptionalLongitude(houseData.cusp),
     "Sign Lord": houseData.signLord ?? "-",
     ...cuspLords(houseData),
-    Significations: houseData.significations?.join(", ") ?? "-",
+    Significations:
+      houseData.significations === undefined ? "-" : Arr.join(houseData.significations, ", "),
   }));
 }
 
 function planetSignificationRows(chart: D1Chart): readonly TableRow[] {
-  return EffectRecord.toEntries(chart.planetSignifications).map(([planet, signification]) => ({
+  return Arr.map(EffectRecord.toEntries(chart.planetSignifications), ([planet, signification]) => ({
     Planet: planet,
-    "Level 1": signification.level1.join(", ") || "-",
-    "Level 2": signification.level2.join(", ") || "-",
-    "Level 3": signification.level3.join(", ") || "-",
-    "Level 4": signification.level4.join(", ") || "-",
+    "Level 1":
+      Arr.join(
+        Arr.map(signification.level1, (house) => String(house)),
+        ", ",
+      ) || "-",
+    "Level 2":
+      Arr.join(
+        Arr.map(signification.level2, (house) => String(house)),
+        ", ",
+      ) || "-",
+    "Level 3":
+      Arr.join(
+        Arr.map(signification.level3, (house) => String(house)),
+        ", ",
+      ) || "-",
+    "Level 4":
+      Arr.join(
+        Arr.map(signification.level4, (house) => String(house)),
+        ", ",
+      ) || "-",
   }));
 }
 
 function houseSignificatorRows(chart: D1Chart): readonly TableRow[] {
-  return EffectRecord.toEntries(chart.houseSignificators).map(([houseNumber, significators]) => ({
-    House: Number(houseNumber),
-    "Level 1": significators.level1.join(", ") || "-",
-    "Level 2": significators.level2.join(", ") || "-",
-    "Level 3": significators.level3.join(", ") || "-",
-    "Level 4": significators.level4.join(", ") || "-",
-  }));
+  return Arr.map(
+    EffectRecord.toEntries(chart.houseSignificators),
+    ([houseNumber, significators]) => ({
+      House: Number(houseNumber),
+      "Level 1": Arr.join(significators.level1, ", ") || "-",
+      "Level 2": Arr.join(significators.level2, ", ") || "-",
+      "Level 3": Arr.join(significators.level3, ", ") || "-",
+      "Level 4": Arr.join(significators.level4, ", ") || "-",
+    }),
+  );
 }
 
 export interface PrintChartOptions {
@@ -170,7 +190,7 @@ export const printChartCalculation = Effect.fn(function* (
     if (includeRulingPlanets) {
       yield* Console.log("Ruling Planets");
       yield* Console.table(
-        chart.rulingPlanets.map((planet, index) => ({
+        Arr.map(chart.rulingPlanets, (planet, index) => ({
           Rank: index + 1,
           Planet: planet,
         })),

@@ -1,4 +1,4 @@
-import { DateTime, HashSet, Record } from "effect";
+import { Array as Arr, DateTime, HashSet, Record } from "effect";
 
 import * as Model from "../../src/chart/index.js";
 import { PLANETS } from "../../src/chart/internal/constants.js";
@@ -39,8 +39,9 @@ function placementsFromLongitudes(
   };
   const omitted = HashSet.fromIterable(options.omit ?? []);
   const retrograde = HashSet.fromIterable(options.retrograde ?? []);
-  const planets = PLANETS.filter((planet) => !HashSet.has(omitted, planet)).map((planet) =>
-    sourcePlanet(planet, longitudes[planet], HashSet.has(retrograde, planet)),
+  const planets = Arr.map(
+    Arr.filter(PLANETS, (planet) => !HashSet.has(omitted, planet)),
+    (planet) => sourcePlanet(planet, longitudes[planet], HashSet.has(retrograde, planet)),
   );
   if (options.duplicate !== undefined) {
     planets.push(sourcePlanet(options.duplicate, longitudes[options.duplicate]));

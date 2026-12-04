@@ -7,6 +7,13 @@ import { DivisionalMappingError } from "./error.js";
 import { sourcePositionOf, subdivisionOf, targetSignOf } from "./helper.js";
 import type { DivisionalTarget } from "./model.js";
 
+function longitudeInsideTargetSign(signIndex: number, degree: number): Longitude {
+  const end = (signIndex + 1) * 30;
+  // Each sign end is a positive multiple of 30, so none is a power of two.
+  const previous = end - 2 ** (Math.floor(Math.log2(end)) - 52);
+  return Longitude.make(Math.min(signIndex * 30 + degree, previous));
+}
+
 export const getDivisionalTarget = Effect.fn(
   "astro-ascendant/chart/divisional-mapping/getDivisionalTarget",
 )(function* (longitude: number, division: Division) {
@@ -21,12 +28,15 @@ export const getDivisionalTarget = Effect.fn(
     return source;
   }
 
-  const subdivision = subdivisionOf(source.degree, division);
+  const subdivision = subdivisionOf(source, division);
   const signIndex = targetSignOf(source, subdivision, division);
 
   return {
     signIndex,
     degree: Degree.make(subdivision.degree),
-    longitude: Longitude.inSign(signIndex, subdivision.degree),
+    longitude:
+      division === 2 || division === 9
+        ? longitudeInsideTargetSign(signIndex, subdivision.degree)
+        : Longitude.inSign(signIndex, subdivision.degree),
   } satisfies DivisionalTarget;
 });

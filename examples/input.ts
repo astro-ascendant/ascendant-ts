@@ -1,4 +1,5 @@
 import {
+  String as Str,
   Array,
   Config,
   ConfigProvider,
@@ -59,8 +60,7 @@ const PRECOMPUTED_LOCATIONS = [
 const timeZoneOrder = Order.make<string>((left, right) => {
   if (left === "Asia/Kolkata") return -1;
   if (right === "Asia/Kolkata") return 1;
-  const compared = left.localeCompare(right);
-  return compared < 0 ? -1 : compared > 0 ? 1 : 0;
+  return Str.localeCompare(right)(left);
 });
 
 const TIME_ZONE_CHOICES = pipe(
@@ -162,7 +162,7 @@ function makeMomentFromInput(
   time: string,
   timeZone: string,
 ): Effect.Effect<Chart.Moment, string> {
-  const localDateTime = `${date.slice(6, 10)}-${date.slice(3, 5)}-${date.slice(0, 2)}T${time}:00`;
+  const localDateTime = `${Str.slice(6, 10)(date)}-${Str.slice(3, 5)(date)}-${Str.slice(0, 2)(date)}T${time}:00`;
   return Option.match(
     DateTime.makeZoned(localDateTime, {
       timeZone,
