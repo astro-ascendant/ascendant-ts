@@ -71,14 +71,10 @@ function reached({ kind, target, speed, distanceDays }: History) {
 
 function runTransit(request: TransitRequest, ephemeris: ReturnType<typeof ephemerisTestLayer>) {
   const layer = Layer.merge(astroLayer, ephemeris);
-  return Effect.runSyncExit(
-    Effect.scoped(
-      Effect.gen(function* () {
-        const services = yield* Layer.build(layer);
-        return yield* Effect.provideContext(findTransits(request), services);
-      }),
-    ),
-  );
+  return Effect.gen(function* () {
+    const services = yield* Layer.build(layer);
+    return yield* Effect.provideContext(findTransits(request), services);
+  }).pipe(Effect.scoped, Effect.runSyncExit);
 }
 
 oracleProperty({

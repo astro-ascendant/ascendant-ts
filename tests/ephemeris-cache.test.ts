@@ -19,7 +19,10 @@ function succeedBackend(calls: Ref.Ref<number>) {
 }
 
 function buildCached(backend: Layer.Layer<Ephemeris>) {
-  return Effect.scoped(Layer.build(withPositionCache().pipe(Layer.provide(backend)))).pipe(
+  return withPositionCache().pipe(
+    Layer.provide(backend),
+    Layer.build,
+    Effect.scoped,
     Effect.map((context) => Context.get(context, Ephemeris)),
   );
 }

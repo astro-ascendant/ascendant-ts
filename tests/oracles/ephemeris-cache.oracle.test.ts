@@ -269,28 +269,26 @@ oracleProperty({
       position: () => Effect.sync(() => planetaryPosition(++calls, 1)),
     });
     const options = ttl === null ? undefined : { timeToLive: ttl, capacity };
-    return Effect.runPromiseExit(
-      Effect.scoped(
-        Effect.gen(function* () {
-          const clock = yield* TestClock.make();
-          return yield* withCache(backend, options, (service) =>
-            Effect.forEach(requests, ([time, key]) =>
-              Effect.gen(function* () {
-                yield* clock.setTime(time);
-                const position = yield* service.calculatePosition(
-                  JulianDay.make(2_460_000 + key),
-                  "Sun",
-                  "Lahiri",
-                );
-                return position.longitude;
-              }),
-            ),
-          ).pipe(Effect.provideService(Clock.Clock, clock));
-        }),
-      ),
-    ).then((result) =>
-      observe("positions", Exit.isSuccess(result) ? result.value : Cause.pretty(result.cause)),
-    );
+    return Effect.gen(function* () {
+      const clock = yield* TestClock.make();
+      return yield* withCache(backend, options, (service) =>
+        Effect.forEach(requests, ([time, key]) =>
+          Effect.gen(function* () {
+            yield* clock.setTime(time);
+            const position = yield* service.calculatePosition(
+              JulianDay.make(2_460_000 + key),
+              "Sun",
+              "Lahiri",
+            );
+            return position.longitude;
+          }),
+        ),
+      ).pipe(Effect.provideService(Clock.Clock, clock));
+    })
+      .pipe(Effect.scoped, Effect.runPromiseExit)
+      .then((result) =>
+        observe("positions", Exit.isSuccess(result) ? result.value : Cause.pretty(result.cause)),
+      );
   },
   check(_history, trace, expected) {
     return differs("positions", lifetimeLaw, trace[0]?.value, expected) ?? pass;

@@ -64,8 +64,10 @@ describe("AstroParams", () => {
       ];
 
       for (const options of invalid) {
-        const error = yield* Effect.flip(
-          Effect.scoped(Layer.build(AstroParams.layer(options as AstroParams.Options))),
+        const error = yield* AstroParams.layer(options as AstroParams.Options).pipe(
+          Layer.build,
+          Effect.scoped,
+          Effect.flip,
         );
         expect(Schema.isSchemaError(error)).toBe(true);
       }
@@ -74,21 +76,18 @@ describe("AstroParams", () => {
 
   it.effect("fails to build the Config layer for values outside the schema", () =>
     Effect.gen(function* () {
-      const error = yield* Effect.flip(
-        Effect.scoped(
-          Layer.build(
-            AstroParams.layerConfig({
-              ayanamsa: Config.String("ayanamsa") as never,
-              houseSystem: Config.String("houseSystem") as never,
-            }).pipe(
-              Layer.provide(
-                ConfigProvider.layer(
-                  ConfigProvider.fromUnknown({ ayanamsa: "Lahiri|x", houseSystem: "Placidus" }),
-                ),
-              ),
-            ),
+      const error = yield* AstroParams.layerConfig({
+        ayanamsa: Config.String("ayanamsa") as never,
+        houseSystem: Config.String("houseSystem") as never,
+      }).pipe(
+        Layer.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromUnknown({ ayanamsa: "Lahiri|x", houseSystem: "Placidus" }),
           ),
         ),
+        Layer.build,
+        Effect.scoped,
+        Effect.flip,
       );
       expect(Schema.isSchemaError(error)).toBe(true);
     }),

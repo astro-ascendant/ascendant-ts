@@ -18,9 +18,10 @@ const ephemerisError = operationError((args) => EphemerisError.make(args));
 export const dateToJulianDay = Effect.fn("astro-ascendant/swisseph/dateToJulianDay")(function* (
   date: DateTimeType,
 ) {
-  const raw = yield* Effect.try(() => Swisseph.dateToJulianDay(DateTime.toDate(date))).pipe(
-    ephemerisError("dateToJulianDay"),
-  );
+  const raw = yield* Effect.try(() => {
+    const instant = DateTime.toDate(date);
+    return Swisseph.dateToJulianDay(instant);
+  }).pipe(ephemerisError("dateToJulianDay"));
 
   return yield* JulianDay.makeEffect(raw).pipe(ephemerisError("dateToJulianDay"));
 });

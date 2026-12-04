@@ -100,14 +100,10 @@ function generateWithCusps(
     AstroParams.layer({ ayanamsa: "Lahiri", houseSystem: "Placidus" }),
     ephemerisTestLayer({ cusps, ...(longitudes === undefined ? {} : { longitudes }) }),
   );
-  return Effect.runPromiseExit(
-    Effect.scoped(
-      Effect.gen(function* () {
-        const services = yield* Layer.build(layer);
-        return yield* Effect.provideContext(Chart.generate(fixtures.locatedMoment()), services);
-      }),
-    ),
-  );
+  return Effect.gen(function* () {
+    const services = yield* Layer.build(layer);
+    return yield* Effect.provideContext(Chart.generate(fixtures.locatedMoment()), services);
+  }).pipe(Effect.scoped, Effect.runPromiseExit);
 }
 
 oracleProperty({

@@ -445,7 +445,7 @@ describe("Dasha", () => {
         expect(
           Array.filter(
             boundaries,
-            (boundary) => !Str.endsWith("T00:00:00.000Z")(DateTime.formatIso(boundary)),
+            (boundary) => !boundary.pipe(DateTime.formatIso, Str.endsWith("T00:00:00.000Z")),
           ),
         ).toEqual([]);
         // Antardashas tile their Mahadasha without gaps and end exactly on its end.
