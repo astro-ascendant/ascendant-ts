@@ -161,6 +161,27 @@ describe("unchecked Chara Karaka longitudes", () => {
     }
   });
 
+  it("rejects comparing a caller-built Exact Degree outside the range of exactDegreeOf", () => {
+    const valid = CharaKarakas.exactDegreeOf(fixtures.sourcePlanet("Sun", 5e-324).longitude);
+    expect(valid.scale).toBe(324);
+    expect(CharaKarakas.compareExactDegrees(valid, valid)).toBe(0);
+
+    const value = valid.value;
+    const invalid: ReadonlyArray<unknown> = [
+      { coefficient: 1n, scale: 1e9, value },
+      { coefficient: 1n, scale: 341, value },
+      { coefficient: 1n, scale: -1, value },
+      { coefficient: 1n, scale: 1.5, value },
+      { coefficient: 1n, scale: Number.NaN, value },
+      { coefficient: 1n, scale: "1", value },
+      { coefficient: 1, scale: 0, value },
+    ];
+    for (const degree of invalid) {
+      expect(() => CharaKarakas.compareExactDegrees(degree as never, valid)).toThrow(RangeError);
+      expect(() => CharaKarakas.compareExactDegrees(valid, degree as never)).toThrow(RangeError);
+    }
+  });
+
   it("still reads small longitudes printed with an exponent", () => {
     const degree = CharaKarakas.exactDegreeOf(fixtures.sourcePlanet("Sun", 1e-7).longitude);
     expect(degree.coefficient).toBe(1n);
