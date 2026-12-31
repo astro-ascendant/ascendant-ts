@@ -21,6 +21,11 @@ function powerOfTen(exponent: number): bigint {
 
 /** The exact Degree within its Sign of a stored longitude. */
 export function of(longitude: Longitude): ExactDegree {
+  // Only a finite number prints with a bounded exponent; any other value could
+  // request an unbounded power of ten from its text.
+  if (typeof longitude !== "number" || !Number.isFinite(longitude)) {
+    throw new RangeError("An Exact Degree needs a finite number longitude");
+  }
   // A finite number always prints as digits with an optional fraction and exponent.
   const [mantissa, exponentText] = Str.split(Str.toLowerCase(longitude.toString()), "e");
   const [whole, fraction = ""] = Str.split(mantissa, ".");

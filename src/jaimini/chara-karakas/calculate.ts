@@ -1,11 +1,13 @@
-import { Array, Effect, Order } from "effect";
+import { Array, Effect, Order, Schema } from "effect";
 
-import { Placements } from "../../chart/model.js";
+import { Longitude, Placements } from "../../chart/model.js";
 import { jaiminiCharaKarakas } from "../../provenance.js";
 import { ExactDegree, Placement } from "../../utils/index.js";
 import { CLASSICAL_PLANET_ORDER } from "./helper.js";
-import type { CharaKarakasParseError, Holder, RankedHolder, Result } from "./model.js";
-import { CharaKarakasEvidenceError } from "./model.js";
+import type { Holder, RankedHolder, Result } from "./model.js";
+import { CharaKarakasEvidenceError, CharaKarakasParseError } from "./model.js";
+
+const isLongitude = Schema.is(Longitude);
 
 type RankedPlanet = Pick<RankedHolder, "planet" | "exactDegree">;
 
@@ -21,6 +23,14 @@ export const calculate = Effect.fn("astro-ascendant/jaimini/chara-karakas/calcul
     CLASSICAL_PLANET_ORDER,
     (placement, actual) => CharaKarakasEvidenceError.make({ placement, expected: 1, actual }),
   );
+  // Placements may come from unchecked input; Exact Degrees are read only from valid longitudes.
+  for (const planet of CLASSICAL_PLANET_ORDER) {
+    if (!isLongitude(required[planet].longitude)) {
+      return yield* CharaKarakasParseError.make({
+        message: `${planet} longitude is not a finite number in [0, 360)`,
+      });
+    }
+  }
   // The stable sort retains classical planet order within each tie.
   const holders = Array.sort(
     Array.map(CLASSICAL_PLANET_ORDER, (planet) => ({

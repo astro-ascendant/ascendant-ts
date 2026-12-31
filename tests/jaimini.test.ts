@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Array as Arr, Effect, Equal } from "effect";
 
+import * as Chart from "../src/chart/index.js";
 import * as Argala from "../src/jaimini/argala/index.js";
 import * as ArudhaPada from "../src/jaimini/arudha-pada/index.js";
 import * as CharaKarakas from "../src/jaimini/chara-karakas/index.js";
@@ -112,5 +113,58 @@ describe("named Jaimini calculations", () => {
     expect(Argala.EvidenceError).toBe(Argala.ArgalaEvidenceError);
     expect(Karakamsha.CalculationError).toBe(Karakamsha.KarakamshaCalculationError);
     expect(Upapada.EvidenceError).toBe(Upapada.UpapadaEvidenceError);
+  });
+});
+
+describe("unchecked Chara Karaka longitudes", () => {
+  // Placements parsed from JSON without decoding can carry any value as a longitude.
+  function withSunLongitude(longitude: unknown): Chart.Placements {
+    const placements = fixtures.placementsFromLongitudes();
+    return {
+      ...placements,
+      planets: Arr.map(placements.planets, (planet) =>
+        planet.name === "Sun"
+          ? { ...planet, longitude: longitude as typeof planet.longitude }
+          : planet,
+      ),
+    };
+  }
+
+  const invalid: ReadonlyArray<unknown> = [
+    "1e300000000",
+    "1e-300000000",
+    "10",
+    null,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    -1,
+    360,
+  ];
+
+  it.effect("fails Chara Karakas and Karakamsha with a typed error before reading digits", () =>
+    Effect.gen(function* () {
+      for (const longitude of invalid) {
+        const charaKarakas = yield* Effect.flip(
+          CharaKarakas.calculate(withSunLongitude(longitude)),
+        );
+        expect(charaKarakas._tag).toBe("CharaKarakasParseError");
+
+        const karakamsha = yield* Effect.flip(Karakamsha.calculate(withSunLongitude(longitude)));
+        expect(karakamsha._tag).toBe("KarakamshaCalculationError");
+      }
+    }),
+  );
+
+  it("rejects an Exact Degree of anything but a finite number", () => {
+    for (const longitude of ["1e300000000", "1e-300000000", Number.NaN, Number.NEGATIVE_INFINITY]) {
+      expect(() => CharaKarakas.exactDegreeOf(longitude as never)).toThrow(RangeError);
+    }
+  });
+
+  it("still reads small longitudes printed with an exponent", () => {
+    const degree = CharaKarakas.exactDegreeOf(fixtures.sourcePlanet("Sun", 1e-7).longitude);
+    expect(degree.coefficient).toBe(1n);
+    expect(degree.scale).toBe(7);
+    expect(degree.value).toBe(1e-7);
   });
 });
