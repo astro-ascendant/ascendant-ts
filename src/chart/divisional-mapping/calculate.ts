@@ -1,8 +1,7 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { normalizeLongitude } from "../../utils/position.js";
-import type { Division } from "../model.js";
-import { Degree, Longitude } from "../model.js";
+import { Degree, Division, Longitude } from "../model.js";
 import { DivisionalMappingError } from "./error.js";
 import { sourcePositionOf, subdivisionOf, targetSignOf } from "./helper.js";
 import type { DivisionalTarget } from "./model.js";
@@ -14,6 +13,8 @@ function longitudeInsideTargetSign(signIndex: number, degree: number): Longitude
   return Longitude.make(Math.min(signIndex * 30 + degree, previous));
 }
 
+const isDivision = Schema.is(Division);
+
 export const getDivisionalTarget = Effect.fn(
   "astro-ascendant/chart/divisional-mapping/getDivisionalTarget",
 )(function* (longitude: number, division: Division) {
@@ -22,6 +23,12 @@ export const getDivisionalTarget = Effect.fn(
       DivisionalMappingError.make({ message: "Invalid longitude for divisional mapping", cause }),
     ),
   );
+  if (!isDivision(division)) {
+    return yield* DivisionalMappingError.make({
+      message: "Unsupported division for divisional mapping",
+      cause: division,
+    });
+  }
   const source = sourcePositionOf(normalizedLongitude);
 
   if (division === 1) {

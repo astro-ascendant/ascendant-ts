@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { getDivisionalTarget } from "../src/chart/divisional-mapping/index.js";
+import type { Division } from "../src/chart/model.js";
 
 describe("divisional mapping", () => {
   it.effect("maps D2 to the Parashari Hora: Leo and Cancer by odd or even sign", () =>
@@ -15,6 +16,16 @@ describe("divisional mapping", () => {
         [215, 3],
       ] as const) {
         expect((yield* getDivisionalTarget(longitude, 2)).signIndex).toBe(signIndex);
+      }
+    }),
+  );
+
+  it.effect("fails typed, never with a defect, for an unsupported division", () =>
+    Effect.gen(function* () {
+      for (const division of [0, 5, -9, 2.5, Number.NaN, "9"]) {
+        // A defect would escape Effect.flip and fail the test.
+        const error = yield* Effect.flip(getDivisionalTarget(5, division as unknown as Division));
+        expect(error._tag).toBe("DivisionalMappingError");
       }
     }),
   );

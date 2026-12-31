@@ -3,7 +3,13 @@ import { Option, Array, Effect, Equal, Layer, Order, Record, Schema } from "effe
 
 import * as AstroParams from "../src/astro-params/index.js";
 import * as Chart from "../src/chart/index.js";
-import { EphemerisTestLayer, ephemerisTestLayer, planetaryPosition } from "./support/ephemeris.js";
+import {
+  EphemerisTestLayer,
+  ephemerisTestLayer,
+  houseData,
+  planetaryPosition,
+  WHOLE_SIGN_CUSPS,
+} from "./support/ephemeris.js";
 import { fixtures } from "./support/fixtures.js";
 
 // Placidus cusps from the KP audit chart: unequal houses beginning in Libra.
@@ -55,6 +61,76 @@ describe("Chart parameters", () => {
       );
     }),
   );
+});
+
+describe("Chart input validation", () => {
+  let ephemerisCalls = 0;
+  const countingEphemeris = ephemerisTestLayer({
+    houses: (houseSystem) =>
+      Effect.sync(() => {
+        ephemerisCalls++;
+        return houseData(WHOLE_SIGN_CUSPS, houseSystem);
+      }),
+    position: (_julianDay, _planet) =>
+      Effect.sync(() => {
+        ephemerisCalls++;
+        return planetaryPosition(0, 1);
+      }),
+  });
+
+  it.layer(layerWith("Placidus", countingEphemeris))((it) => {
+    it.effect("rejects malformed divisions or sex typed, before any ephemeris call", () =>
+      Effect.gen(function* () {
+        const input = fixtures.locatedMoment();
+        for (const divisions of [
+          Array.makeBy(Chart.Division.literals.length + 1, () => 9),
+          Array.makeBy(200_000, (index) => index + 100),
+          [9, 5],
+          [Number.NaN],
+          ["9"],
+          [null],
+          null,
+          "9",
+        ]) {
+          ephemerisCalls = 0;
+          const error = yield* Effect.flip(
+            Chart.generate(input, divisions as unknown as readonly Chart.Division[]),
+          );
+          expect(error._tag).toBe("ChartCalculationError");
+          expect(error._tag === "ChartCalculationError" && error.stage).toBe("validation");
+          expect(ephemerisCalls).toBe(0);
+        }
+
+        ephemerisCalls = 0;
+        const error = yield* Effect.flip(
+          Chart.generate({ ...input, sex: "Unknown" } as unknown as Chart.ChartParams),
+        );
+        expect(error._tag).toBe("LocatedMomentValidationError");
+        expect(ephemerisCalls).toBe(0);
+
+        // Callers without exactOptionalPropertyTypes may pass an explicit undefined.
+        const { charts } = yield* Chart.generate({
+          ...input,
+          sex: undefined,
+        } as unknown as Chart.ChartParams);
+        expect(charts[0]).not.toHaveProperty("sex");
+      }),
+    );
+
+    it.effect("accepts duplicates and D1 within the bound", () =>
+      Effect.gen(function* () {
+        const { charts } = yield* Chart.generate(fixtures.locatedMoment(), [
+          ...Chart.Division.literals.slice(0, 13),
+          10,
+          9,
+          1,
+        ]);
+        expect(Array.map(charts, ({ division }) => division)).toEqual(
+          Chart.Division.literals.slice(0, 13),
+        );
+      }),
+    );
+  });
 });
 
 describe("Chart calculation", () => {
