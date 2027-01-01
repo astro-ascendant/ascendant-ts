@@ -1,5 +1,13 @@
 # astro-ascendant
 
+## 7.1.1
+
+### Patch Changes
+
+- d3dd402: `Chart.generate` decodes its requested divisions and `sex` before any ephemeris call. A divisions list longer than the supported Divisions (16), or holding a value outside them, fails with `ChartCalculationError` (stage `"validation"`); an invalid `sex` fails with `LocatedMomentValidationError`. `getDivisionalTarget` fails with `DivisionalMappingError` for an unsupported division instead of throwing.
+- 4131935: Make `CharaKarakas.compareExactDegrees` throw a `RangeError` when either Exact Degree has a non-bigint `coefficient` or a `scale` that is not an integer in the range `exactDegreeOf` produces, so caller-built objects can no longer request an unbounded power of ten.
+- a82ead2: Reject Chara Karaka and Karakamsha longitudes that are not finite numbers in [0, 360) with `CharaKarakasParseError`, and make `ExactDegree.of` refuse non-number input, so unchecked placements can no longer request unbounded powers of ten.
+
 ## 7.1.0
 
 ### Minor Changes
